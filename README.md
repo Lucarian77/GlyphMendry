@@ -2,7 +2,7 @@
 
 Inspect. Clean. Preserve.
 
-GlyphMendry is an offline Unicode inspection and reviewed cleanup utility in development. This checkout contains the Phase 1 TypeScript engine and synthetic tests. Start with [Architecture](ARCHITECTURE.md) and [Unicode catalogue](UNICODE_CATALOGUE.md).
+GlyphMendry is an offline Unicode inspection and reviewed cleanup utility in development. Start with [Architecture](ARCHITECTURE.md) and the [Unicode catalogue](UNICODE_CATALOGUE.md). See the [Phase 2A proof of concept](prototype/phase-2a/README.md) for direct-file clipboard testing with synthetic data.
 
 ## Local development
 

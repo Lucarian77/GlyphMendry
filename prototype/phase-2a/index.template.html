@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="%%POLICY%%">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GlyphMendry | Clipboard proof of concept</title>
+  <style>%%STYLE%%</style>
+</head>
+<body>
+  <main>
+    <h1>GlyphMendry</h1>
+    <p>Clipboard proof of concept. Use synthetic test data only.</p>
+    <p id="environment"></p>
+    <label for="intake">Paste into this field</label>
+    <textarea id="intake" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="capture"></textarea>
+    <p id="capture" role="status">No paste captured.</p>
+    <div class="actions">
+      <button type="button" id="copy-plain" disabled>Copy captured plain text</button>
+      <button type="button" id="copy-rich">Copy synthetic rich specimen</button>
+      <button type="button" id="reset">Reset in-app data</button>
+    </div>
+    <p id="copy-status" role="status">No copy requested.</p>
+    <div class="actions">
+      <button type="button" id="select-plain" disabled>Select captured plain text</button>
+      <button type="button" id="select-specimen">Select synthetic plain text</button>
+    </div>
+    <div id="manual" hidden>
+      <label for="manual-text">Manual copy text. Press Ctrl+C to copy.</label>
+      <textarea id="manual-text" rows="4" readonly spellcheck="false" autocomplete="off"></textarea>
+    </div>
+    <div class="diagnostics">
+      <section aria-labelledby="plain-heading">
+        <h2 id="plain-heading">Plain diagnostic</h2>
+        <pre id="plain-diagnostic" dir="ltr"></pre>
+      </section>
+      <section aria-labelledby="html-heading">
+        <h2 id="html-heading">HTML diagnostic</h2>
+        <pre id="html-diagnostic" dir="ltr"></pre>
+      </section>
+    </div>
+    <p>Diagnostics show escaped text. The rich copy action always uses the fixed local specimen.</p>
+  </main>
+  <script>%%SCRIPT%%</script>
+</body>
+</html>

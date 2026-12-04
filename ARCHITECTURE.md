@@ -1,4 +1,6 @@
-# Phase 1 architecture
+# GlyphMendry architecture
+
+## Phase 1 Unicode core
 
 The entry point is [src/core/unicode/index.ts](src/core/unicode/index.ts). The core depends on ECMAScript and its own modules. Node type stripping runs the source in development, strict TypeScript performs type checking, and the local build emits ESM and declarations.
 
@@ -20,3 +22,9 @@ The entry point is [src/core/unicode/index.ts](src/core/unicode/index.ts). The c
 - An input above 5,242,880 code units yields `input-limit` with zero scanned units. If inspection encounters more than 10,000 findings, it returns `finding-limit`, the first 10,000 findings and the measured prefix counts. Exactly 10,000 is complete when the remaining input contains no additional finding. Incomplete scans cannot authorize plans. Scan time is linear in code units plus binary range lookups at candidate spaces. The synchronous core cannot interrupt an in-progress call. A future adapter can bound intake and schedule inspection off the UI thread.
 
 See [UNICODE_CATALOGUE.md](UNICODE_CATALOGUE.md) for coverage and [SECURITY_BASELINE.md](SECURITY_BASELINE.md) for trust boundaries.
+
+## Phase 2A direct-file proof of concept
+
+The standalone prototype uses a separate build script and contains no Unicode engine integration. It captures two clipboard flavors from one paste event, with explicit absent and empty states. Captured content stays in memory. An upper bound limits retained input, and a shorter bound limits diagnostic display. Frozen captured strings are independent of escaped diagnostic labels. The prototype writes captured well-formed plain text on request and writes HTML only from the fixed authored specimen. It handles copy failure with an explicit selection fallback.
+
+The browser creates the clipboard representation. The receiving browser may report HTML wrappers, added style declarations, different plain representations of lists, and Windows line endings. These are observations from the fixed synthetic comparison. They do not establish Office formatting fidelity. See [the prototype instructions](prototype/phase-2a/README.md) for reproduction.

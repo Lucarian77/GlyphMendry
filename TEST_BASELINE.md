@@ -68,3 +68,11 @@ The accepted baseline is 146 automated tests and 32 scripted checks per primary 
 Phase 2C adds 25 automated alignment, review, transform and packaging cases for 171 total. Chrome and Edge each passed 47 scripted scenarios, including three Phase 2C native rich clipboard round trips per browser. Two local clean Windows builds agreed on 17 outputs and retained earlier output bytes. Core coverage remains 100% lines, 98.76% branches and 100% functions for the three measured behavioral modules.
 
 The independent reviewer verified source and applicable tests in Linux. Native Windows browser validation, exact Windows rebuilds and resource observations are Codex evidence. Node 24.22.3, npm 11.21.3 under the approved exception and TypeScript 6.0.3 remain required. The reviewed manifest retains npm 11.19.1 in the packageManager field. Office-origin alignment and real Office destinations require separate evidence. No native OS race or peak-memory measurement is part of this baseline.
+
+## Conditional Phase 2D acceptance
+
+The independent review accepted the 171 automated tests, 94 browser scenarios and 17 reproducible outputs. The four native browser controls and 17 direct synthetic probes are accepted within their measured scopes. All 88 native Office cases remain pending. Phase 2E adds clipboard capacity, performance, memory and lifecycle evidence and investigates the intermittent test-only DevTools probe associated with GM-R2D-001.
+
+## Accepted Phase 2E baseline
+
+Accepted evidence includes 940 lifecycle cycles and 144 native clipboard workflows across the installed Chrome and Edge builds. The 171 automated, 94 historical browser and 17 historical output baselines carry forward. The real-worker CSP control passed ten dedicated profiles in each browser, and both deliberate false assertions failed. Memory and reliability closures apply to the measured installations and workloads. Phase 3 retains the prototype artifacts and separately measures dense findings and post-reset retention in the professional application.

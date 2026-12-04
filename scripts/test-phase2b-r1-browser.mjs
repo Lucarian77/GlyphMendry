@@ -19,6 +19,8 @@ const binaries = {
 };
 const channel = process.argv[2] ?? 'chrome';
 assert(Object.hasOwn(binaries, channel), 'Specify chrome or edge');
+const probeMode = process.argv[3];
+assert([undefined, '--probe-only', '--probe-assertion-failure'].includes(probeMode), 'Unknown R1 probe option');
 let browser = await startBrowser(binaries[channel]);
 let checks = 0;
 function record(check, details = {}) {
@@ -72,6 +74,7 @@ function observe() {
         if (this.entry.mode === 'native-held') {
           this.native.addEventListener('message', event => {
             if (Array.isArray(event.data)) probe.workerDenial = event.data;
+            else if (event.data?.status === 'admitted') probe.workerReady = true;
           });
         }
       }
@@ -179,7 +182,58 @@ async function lifecycle(page, expectedAllocationsWithoutWorker) {
     workerSha256: expectedHash, inputMessages: evidence.received.length, ...resourceSummary(page, evidence.created) };
 }
 
-try {
+async function connectionProbe() {
+  let probeScheduled = false;
+  const probe = await open({ workerProbe: async call => {
+    // The authored worker's own response confirms its entry point has run and
+    // its initial message handler has returned before the debugger injects the control.
+    await poll(() => probe.evaluate('r1.workerReady === true'), 'authored worker readiness');
+    await call('Runtime.enable');
+    const reply = await call('Runtime.evaluate', {
+      expression: `(() => {
+        const violation = new Promise(resolve => {
+          const timeout = setTimeout(() => resolve(null), 700);
+          self.addEventListener('securitypolicyviolation', event => {
+            clearTimeout(timeout); resolve(event.effectiveDirective);
+          }, { once: true });
+        });
+        const denied = fetch('data:text/plain,R1-local-csp-control')
+          .then(() => false, error => error.name === 'TypeError');
+        void Promise.all([violation, denied]).then(result => self.postMessage(result));
+        return 'probe scheduled';
+      })()`,
+      returnByValue: true,
+    });
+    assert.equal(reply.exceptionDetails, undefined);
+    assert.equal(reply.result.value, 'probe scheduled');
+    probeScheduled = true;
+  } });
+  await paste(probe, '<p>Intentional local negative control</p>', 'native-held');
+  await poll(() => {
+    assert.deepEqual(probe.workers().monitorFailures, []);
+    return probeScheduled && probe.events().some(({ method, params }) =>
+      method === 'Log.entryAdded' && params.entry.source === 'security');
+  }, 'worker CSP log', 290);
+  const outcome = await poll(async () => {
+    assert.deepEqual(probe.workers().monitorFailures, []);
+    return probe.evaluate('r1.workerDenial ?? null');
+  }, 'worker fetch outcome');
+  assert.deepEqual(outcome, ['connect-src', true]);
+  assert.deepEqual(probe.workers().monitorFailures, []);
+  await probe.evaluate("document.getElementById('reset').click()");
+  assert.equal(await probe.evaluate('r1.active.size === 0 && r1.created.length === 1 && r1.released[0] === r1.created[0] && r1.workers[0].terminations === 1'), true);
+  if (probeMode === '--probe-assertion-failure') {
+    assert.deepEqual(outcome, ['connect-src', false], 'Deliberate false expectation must fail the isolated assertion');
+  }
+  record('isolated actual Blob-worker connect-src negative control', {
+    expectedWorkerCspViolation: outcome[0], localDataOnly: true,
+    diagnosticDeadlineExtended: true, authoredWorkerReady: true,
+    workerSecurityLogs: probe.events().filter(({ method, params }) =>
+      method === 'Log.entryAdded' && params.entry.source === 'security').length,
+  });
+}
+
+async function ordinaryAndOfflineChecks() {
   const page = await open();
   assert.deepEqual(await page.evaluate('[location.protocol,isSecureContext,Boolean(trustedTypes),navigator.onLine]'), ['file:', true, true, true]);
   record('direct-file packaged candidate', { browser: browser.version.product, sha256: sha256(readFileSync(artifact)) });
@@ -274,48 +328,17 @@ try {
   assert.match(result[2], /Export withheld/);
   assert.equal(result[1], 'Offline');
   record('fresh offline direct file checks admission and worker disposal', await lifecycle(offline, 0));
+}
 
-  // Keep the deliberate connection denial in its own browser profile.
-  await browser.close();
-  browser = null;
-  browser = await startBrowser(binaries[channel]);
-  let probeScheduled = false;
-  const probe = await open({ workerProbe: async call => {
-    await call('Runtime.enable');
-    const reply = await call('Runtime.evaluate', {
-      expression: `void Promise.all([
-        new Promise(resolve => {
-          const timeout = setTimeout(() => resolve(null), 700);
-          self.addEventListener('securitypolicyviolation', event => {
-            clearTimeout(timeout); resolve(event.effectiveDirective);
-          }, { once: true });
-        }),
-        fetch('data:text/plain,R1-local-csp-control').then(() => false, error => error.name === 'TypeError'),
-      ]).then(result => self.postMessage(result))`,
-    });
-    assert.equal(reply.exceptionDetails, undefined);
-    probeScheduled = true;
-  } });
-  await paste(probe, '<p>Intentional local negative control</p>', 'native-held');
-  await poll(() => {
-    assert.deepEqual(probe.workers().monitorFailures, []);
-    return probeScheduled && probe.events().some(({ method, params }) =>
-      method === 'Log.entryAdded' && params.entry.source === 'security');
-  }, 'worker CSP log', 290);
-  const outcome = await poll(async () => {
-    assert.deepEqual(probe.workers().monitorFailures, []);
-    return probe.evaluate('r1.workerDenial ?? null');
-  }, 'worker fetch outcome');
-  assert.deepEqual(outcome, ['connect-src', true]);
-  assert.deepEqual(probe.workers().monitorFailures, []);
-  await probe.evaluate("document.getElementById('reset').click()");
-  assert.equal(await probe.evaluate('r1.active.size === 0 && r1.created.length === 1 && r1.released[0] === r1.created[0] && r1.workers[0].terminations === 1'), true);
-  record('isolated actual Blob-worker connect-src negative control', {
-    expectedWorkerCspViolation: outcome[0], localDataOnly: true,
-    diagnosticDeadlineExtended: true,
-    workerSecurityLogs: probe.events().filter(({ method, params }) =>
-      method === 'Log.entryAdded' && params.entry.source === 'security').length,
-  });
+try {
+  if (!probeMode) {
+    await ordinaryAndOfflineChecks();
+    // Keep the deliberate connection denial in its own browser profile.
+    await browser.close();
+    browser = null;
+    browser = await startBrowser(binaries[channel]);
+  }
+  await connectionProbe();
   console.log(JSON.stringify({ channel, completedChecks: checks }));
 } finally {
   await browser?.close();

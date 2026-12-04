@@ -1,5 +1,7 @@
 # GlyphMendry architecture
 
+Release 1.0 accepts document text through deliberate clipboard paste. The standalone HTML is opened locally to run the application. The rich pipeline consumes the clipboard HTML flavor with explicit review, preservation checks and separate copy controls. Office is evaluated only as a clipboard producer and destination.
+
 ## Phase 1 Unicode core
 
 The entry point is [src/core/unicode/index.ts](src/core/unicode/index.ts). The core depends on ECMAScript and its own modules. Node type stripping runs the source in development, strict TypeScript performs type checking, and the local build emits ESM and declarations.

@@ -2,14 +2,13 @@
 
 Inspect. Clean. Preserve.
 
-GlyphMendry is an offline Unicode inspection and reviewed cleanup utility in development. Start with [Architecture](ARCHITECTURE.md) and the [Unicode catalogue](UNICODE_CATALOGUE.md). The [Phase 2A clipboard proof](prototype/phase-2a/README.md) and [Phase 2B HTML admission proof](prototype/phase-2b/README.md) use synthetic data.
+GlyphMendry is an offline browser application for Unicode inspection and reviewed cleanup of plain and rich text pasted from the clipboard. Release 1.0 uses explicit paste and copy actions. The clipboard-only scope excludes document uploads, file import, direct file modification, batch processing and DOCX processing. See the [Phase 2C clipboard prototype](prototype/phase-2c/README.md).
 
 ## Local development
 
-Use Node.js 24.22.3 and npm 11.19.1. The Phase 2B build uses the verified Windows x64 esbuild executable. Follow the applicable approval before installing pinned dependencies.
+Use Node.js 24.22.3 and TypeScript 6.0.3. The approved local exception uses installed npm 11.21.3 through the exact Node executable. The reviewed manifest retains npm 11.19.1 as its packageManager field. The standalone builds use the existing verified Windows x64 dependency tree.
 
 ```text
-npm ci --omit=optional --ignore-scripts --no-audit --no-fund --no-update-notifier
 npm run unicode:verify
 npm run typecheck
 npm test
@@ -17,6 +16,7 @@ npm run test:coverage
 npm run build
 node scripts/build-phase2a.mjs
 node scripts/build-phase2b.mjs
+node scripts/build-phase2c.mjs
 node --test tests/prototype/*.test.mjs
 npm run benchmark
 ```

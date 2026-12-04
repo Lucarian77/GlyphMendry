@@ -1,0 +1,84 @@
+import { catalogue } from '../src/core/unicode/index.ts';
+import { scalarBoundary } from '../prototype/phase-2c/alignment.mjs';
+
+export const excerptLimit = 4096;
+export const pageSize = 50;
+export const queryLimit = 80;
+const byRule = new Map(catalogue.map(rule => [rule.id, rule]));
+const hidden = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu;
+const escapeUnit = value => '\\u' + value.charCodeAt(0).toString(16).padStart(4, '0');
+
+export function excerpt(text) {
+  let end = Math.min(text.length, excerptLimit);
+  if (!scalarBoundary(text, end)) end--;
+  const visible = text.slice(0, end);
+  return {
+    end,
+    readable: visible.replace(hidden, value => '[' + (value.length === 1 ? escapeUnit(value) : codePoint(value.codePointAt(0))) + ']'),
+    diagnostic: JSON.stringify(visible).replace(hidden, value => Array.from({ length: value.length }, (_, index) => escapeUnit(value[index])).join('')),
+  };
+}
+
+export function codePoint(value) {
+  return 'U+' + value.toString(16).toUpperCase().padStart(4, '0');
+}
+
+export function character(finding) {
+  const rule = byRule.get(finding.ruleId);
+  return {
+    point: codePoint(finding.value),
+    name: finding.officialName ?? finding.nameAlias ?? (finding.kind === 'isolated-code-unit' ? 'Isolated UTF-16 code unit' : 'Unclassified character'),
+    category: rule?.classification ?? 'Unclassified',
+    reason: rule?.rationale ?? 'Inspection only. No catalogue explanation is available.',
+  };
+}
+
+export function findingStatus({ finding, selectable }) {
+  if (selectable) return 'eligible';
+  return finding.review === 'protected-rule' || finding.review === 'protected-context' ? 'protected' : 'inspection';
+}
+
+export function findingDecision(item, scanStatus) {
+  if (item.selectable) return 'Eligible · Replace with U+0020 SPACE';
+  switch (item.finding.review) {
+    case 'protected-rule': return 'Protected · This character can serve a legitimate purpose';
+    case 'protected-context': return 'Protected · This location is inside a protected span';
+    case 'profile': return 'Inspection only · The selected profile does not permit this correction';
+    case 'outside-attested-prose': return 'Inspection only · No eligible attested prose at this location';
+    case 'adjacency': return 'Inspection only · Requires an ASCII letter on each side';
+    case 'eligible': return scanStatus === 'complete'
+      ? 'Inspection only · Exact rich text-node context unavailable'
+      : 'Inspection only · The scan is incomplete';
+    default: return 'Inspection only · No correction in the catalogue';
+  }
+}
+
+export function matchingIndices(findings, input, status) {
+  const query = input.slice(0, queryLimit).trim().toLowerCase();
+  if (!query && status === 'all') return null;
+  const labels = new Map();
+  const matches = [];
+  const pointQuery = /^(?:u\+|0x)?([0-9a-f]{4,6})$/.exec(query);
+  for (let index = 0; index < findings.length; index++) {
+    const item = findings[index];
+    if (status !== 'all' && findingStatus(item) !== status) continue;
+    if (query) {
+      const { finding } = item;
+      let label = labels.get(finding.value);
+      if (!label) {
+        const data = character(finding);
+        label = [data.point, data.name, finding.nameAlias, data.category, finding.generalCategory].join(' ').toLowerCase();
+        labels.set(finding.value, label);
+      }
+      if (!(pointQuery && finding.value === Number.parseInt(pointQuery[1], 16)) && !label.includes(query)) continue;
+    }
+    matches.push(index);
+  }
+  return matches;
+}
+
+export function pageRange(total, requested) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(pages, Math.max(1, Number.isSafeInteger(requested) ? requested : 1));
+  return { page, pages, start: (page - 1) * pageSize, end: Math.min(total, page * pageSize) };
+}

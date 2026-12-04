@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="%%POLICY%%">
+<title>GlyphMendry — Clipboard workspace</title>
+<style>%%STYLE%%</style>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to workspace</a>
+<header class="topbar">
+  <div class="frame topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">G</span> GlyphMendry</div>
+    <div class="utilities">
+      <div class="privacy-indicator">Local processing</div>
+      <label for="theme">Appearance
+        <select id="theme" autocomplete="off" aria-describedby="theme-info">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <span id="theme-info" class="sr-only">Applies to this tab and resets to System on reload.</span>
+    </div>
+  </div>
+</header>
+<main class="frame" id="workspace" tabindex="-1">
+  <div class="intro">
+    <h1>Clipboard workspace</h1>
+    <p>Inspect Unicode characters and review corrections while preserving supported formatting.</p>
+  </div>
+  <section class="intake-panel" aria-labelledby="intake-title">
+    <div>
+      <h2 id="intake-title">Paste from clipboard</h2>
+      <p id="paste-help">Focus the paste target, then press <kbd>Ctrl</kbd> + <kbd>V</kbd> or use your browser’s paste command.</p>
+    </div>
+    <div class="actions session-actions">
+      <button id="focus-intake" type="button" class="primary">Focus paste target</button>
+      <button id="restore" type="button" disabled>Restore original</button>
+      <button id="reset" type="button" class="quiet">Clear session</button>
+    </div>
+    <label class="sr-only" for="intake">Clipboard paste target</label>
+    <textarea id="intake" rows="1" spellcheck="false" autocomplete="off" aria-describedby="paste-help" placeholder="Paste plain or rich text here"></textarea>
+    <div class="capture-summary">
+      <p id="capture-status" role="status">No paste captured.</p>
+      <p id="alignment" role="status"></p>
+    </div>
+  </section>
+
+  <dl class="metrics" aria-label="Inspection summary">
+    <div><dt>Findings</dt><dd id="metric-findings">—</dd></div>
+    <div><dt>Eligible corrections</dt><dd id="metric-eligible">—</dd></div>
+    <div><dt>Selected</dt><dd id="metric-selected">—</dd></div>
+  </dl>
+
+  <div class="documents">
+    <section class="panel" aria-labelledby="original-title">
+      <div class="panel-heading"><h2 id="original-title" tabindex="-1">Original</h2><span class="panel-caption">Clipboard input</span></div>
+      <p class="empty-note" id="original-empty">Pasted text will appear here.</p>
+      <p class="excerpt-note" id="original-note" hidden></p>
+      <pre id="original-readable" class="excerpt" dir="auto" aria-label="Original plain text. Hidden controls appear as bracketed codes." tabindex="0" hidden></pre>
+      <details id="original-diagnostics" hidden><summary>Escaped plain-text excerpt</summary><pre id="original-text" class="excerpt diagnostic" dir="ltr" aria-label="Original escaped plain text" tabindex="0"></pre></details>
+      <section id="original-format" class="format" aria-labelledby="original-format-title" hidden>
+        <h3 id="original-format-title">Original rich preview</h3>
+        <div id="original-preview" class="preview" role="group" aria-label="Inert original HTML preview" tabindex="0"></div>
+      </section>
+      <div class="actions panel-actions">
+        <button id="copy-original" type="button" disabled>Copy original plain text</button>
+        <button id="select-original" type="button" class="quiet" disabled>Select original for manual copy</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="result-title">
+      <div class="panel-heading"><h2 id="result-title" tabindex="-1">Reviewed result</h2><span class="panel-caption">Validated output</span></div>
+      <p class="empty-note" id="result-empty" role="status">Apply selected corrections to create a reviewed result.</p>
+      <p class="excerpt-note" id="result-note" hidden></p>
+      <pre id="result-readable" class="excerpt" dir="auto" aria-label="Reviewed plain text. Hidden controls appear as bracketed codes." tabindex="0" hidden></pre>
+      <details id="result-diagnostics" hidden><summary>Escaped plain-text excerpt</summary><pre id="result-text" class="excerpt diagnostic" dir="ltr" aria-label="Reviewed escaped plain text" tabindex="0"></pre></details>
+      <section id="result-format" class="format" aria-labelledby="result-format-title" hidden>
+        <h3 id="result-format-title">Reviewed rich preview</h3>
+        <div id="result-preview" class="preview" role="group" aria-label="Inert result preview" tabindex="0"></div>
+      </section>
+      <details id="changes" hidden>
+        <summary id="change-summary">Applied corrections</summary>
+        <p class="excerpt-note">Offsets refer to the original. Admission losses appear in the paste status above.</p>
+        <ul id="change-list"></ul>
+        <div class="actions" id="change-pages" hidden>
+          <button type="button" id="change-prev">Previous changes</button>
+          <span id="change-page-status" role="status"></span>
+          <button type="button" id="change-next">Next changes</button>
+        </div>
+      </details>
+      <div class="actions panel-actions">
+        <button id="copy-plain" type="button" disabled>Copy reviewed plain text</button>
+        <button id="copy-rich" type="button" disabled>Copy reviewed rich text</button>
+        <button id="select-plain" type="button" class="quiet" disabled>Select reviewed for manual copy</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="clipboard-feedback">
+    <p id="write-pending" role="status" hidden>Clipboard write pending…</p>
+    <p id="copy-status" role="status"></p>
+    <div id="manual" class="manual" hidden>
+      <label for="manual-text">Plain text for manual copy</label>
+      <textarea id="manual-text" readonly rows="4" spellcheck="false" autocomplete="off"></textarea>
+    </div>
+  </div>
+
+  <section class="panel review" aria-labelledby="review-title">
+    <div class="panel-heading"><h2 id="review-title">Review findings</h2></div>
+    <div class="review-body">
+      <div class="review-controls">
+        <label for="profile">Inspection profile
+          <select id="profile">
+            <option value="inspect-only">Inspect only</option>
+            <option value="prose">Prose</option>
+            <option value="source-code">Source code</option>
+            <option value="markdown">Markdown</option>
+          </select>
+        </label>
+        <button id="scan" type="button" class="primary" disabled>Scan original</button>
+      </div>
+      <fieldset class="attest">
+        <legend>Confirm ordinary prose</legend>
+        <p id="range-help">For corrections, choose Prose and confirm a range fully shown in the original excerpt. Use original UTF-16 offsets and include both neighboring letters.</p>
+        <div class="review-controls">
+          <label for="start">Start (inclusive)<input type="number" id="start" min="0" step="1" value="0" aria-describedby="range-help"></label>
+          <label for="end">End (exclusive)<input type="number" id="end" min="1" step="1" aria-describedby="range-help"></label>
+          <button id="attest" type="button" disabled>Confirm prose range</button>
+        </div>
+        <p id="attestation" role="status">No prose range attested.</p>
+      </fieldset>
+      <p id="scan-status" role="status">Scan the original to inspect its Unicode characters.</p>
+      <fieldset id="findings-box" hidden>
+        <legend>Individual findings</legend>
+        <div class="review-controls finding-tools">
+          <label for="finding-search">Search findings
+            <input id="finding-search" type="search" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Code, name, category">
+          </label>
+          <label for="finding-filter">Finding status
+            <select id="finding-filter">
+              <option value="all">All findings</option>
+              <option value="eligible">Eligible</option>
+              <option value="protected">Protected</option>
+              <option value="inspection">Inspection only</option>
+            </select>
+          </label>
+        </div>
+        <p id="page-status" role="status" tabindex="-1"></p>
+        <div class="actions pages" id="finding-pages" aria-label="Findings pagination" hidden>
+          <button type="button" id="finding-prev">Previous page</button>
+          <button type="button" id="finding-next">Next page</button>
+          <label for="finding-page">Page <input id="finding-page" type="number" step="1" min="1"></label>
+          <button type="button" id="finding-go">Go to page</button>
+        </div>
+        <ul id="findings"></ul>
+        <div class="actions selection-bar">
+          <p id="selection-status" role="status"></p>
+          <button type="button" id="clear-selection" disabled>Clear selections</button>
+        </div>
+      </fieldset>
+      <div class="actions review-actions">
+        <button id="apply" type="button" class="primary" aria-describedby="selection-status" disabled>Apply selected corrections</button>
+        <a id="view-result" href="#result-title" hidden>View reviewed result</a>
+      </div>
+      <p id="review-feedback" class="sr-only" role="status"></p>
+    </div>
+  </section>
+</main>
+<footer class="frame footer">
+  <p>Pasted and reviewed text stays in this session. Rich preview covers supported formatting, and paste destinations can render it differently.</p>
+  <p>Appearance resets on reload.</p>
+  <p id="environment"></p>
+</footer>
+<script>%%SCRIPT%%</script>
+</body>
+</html>

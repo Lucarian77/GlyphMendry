@@ -2,7 +2,13 @@
 
 Inspect. Clean. Preserve.
 
-GlyphMendry is an offline browser application for Unicode inspection and reviewed cleanup of plain and rich text pasted from the clipboard. Release 1.0 uses explicit paste and copy actions. The clipboard-only scope excludes document uploads, file import, direct file modification, batch processing and DOCX processing. See the [Phase 2C clipboard prototype](prototype/phase-2c/README.md).
+GlyphMendry is an offline browser application for Unicode inspection and reviewed cleanup of plain and rich text pasted from the clipboard. The Phase 3 workspace is a standalone HTML file. Open `dist/app/index.html` directly in Chrome or Edge after building it.
+
+1. Focus the paste target and paste plain or rich text. Choose **Scan original** to inspect the captured plain text.
+2. To review corrections, choose **Prose**, explicitly confirm the original UTF-16 range, and select individual eligible findings. Search and page through findings without changing your selections.
+3. Apply the selection and compare the original with the validated result. Choose the explicit plain or rich copy action when available. Rich editing requires exact alignment and supported formatting. **Restore original** discards reviewed changes, and **Clear session** removes the captured content from the workspace.
+
+Appearance supports Light, Dark and System and resets on reload. GlyphMendry does not store text or preferences. The clipboard-only scope excludes document uploads, file import, direct file modification, batch processing and DOCX processing. The [Phase 2C prototype](prototype/phase-2c/README.md) remains available for historical testing.
 
 ## Local development
 
@@ -17,7 +23,11 @@ npm run build
 node scripts/build-phase2a.mjs
 node scripts/build-phase2b.mjs
 node scripts/build-phase2c.mjs
+node scripts/build-app.mjs
 node --test tests/prototype/*.test.mjs
+node --test tests/app/*.test.mjs
+node scripts/test-app-browser.mjs chrome
+node scripts/test-app-browser.mjs edge
 npm run benchmark
 ```
 

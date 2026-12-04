@@ -44,3 +44,9 @@ Reset and replacement dispose of the previous worker and clear raw and derived r
 The separate [Phase 2C prototype](prototype/phase-2c/README.md) reuses the unchanged Phase 2B parser worker, serializer, response validator and detached sanitizer. A paste owns one immutable capture with fresh session identity. Rich editing requires source equivalence within the documented clipboard framing rules and an exact UTF-16 mapping from the plain flavor to model text or generated structural separators.
 
 The user attests a visible plain interval, scans and individually selects findings. The public Unicode API issues and validates the plan. The browser binds the plan to the current revision and scan, maps the approved edits to a clone and compares the result with the core output. The restricted model must preserve all unrelated text, styles, attributes and structure through serialization, a fresh worker reparse and detached verification. Preview omits live destinations. The separate copy action writes both prepared formats together from the current result. Restore retains the exact captured originals and clears old authorizations.
+
+## Phase 3 professional workspace
+
+The accepted `app/` target builds to `dist/app/index.html` and adjacent notices. Its controller reuses the Phase 2B and 2C security, session and transformation modules. It retains the authored worker and uses a separate inline script and style policy for the professional package.
+
+Findings are searchable and paged in groups of up to 50 mounted rows. Presentation changes do not authorize edits. The editable review scope remains a scalar-safe, visible original interval up to the first 4,096 UTF-16 units. The selected operation, trusted context, protected spans and rich alignment are verified again before output. Appearance settings are session-only. The Phase 4A and 4B planning gates preserve these executable boundaries.

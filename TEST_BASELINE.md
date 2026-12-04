@@ -44,3 +44,21 @@ The core suite still passes all 72 tests with the established coverage. Build th
 The synthetic clipboard API destination received 94 plain and 484 HTML UTF-16 units in both browsers. Their native selections produced 92 plain and 2,127 HTML units. The native copy used a different list-to-text representation and included extra computed styles. The test validates representative structure and two font sizes. It does not validate Office interoperability or arbitrary rich clipboard fidelity.
 
 The accepted Phase 2A regression baseline is 72 core tests plus three package tests. The Chrome scripted evidence and native Edge observations are separate. The Edge scripted negative matrix remains pending. GM-R2A-001 is a simulated pending-write/manual-copy finding. Native timing has yet to be verified.
+
+## Phase 2B baseline and additional evidence
+
+The 72 core and three existing package tests passed, with 100% lines, 98.76% branches and 100% functions on the tracked core set. The 10 core outputs matched Phase 1 byte-for-byte. The dependency boundary assertion now checks the exact reviewed graph, including hashes and roles.
+
+An additional 16 policy and two package tests passed. Chrome passed 11 packaged Phase 2B checks and 11 Phase 2A browser regression checks. A fresh offline tab with cache disabled watched the document and its authored Blob workers. Four intended Trusted Types denials occurred separately in the isolated negative test. Edge's scripted launcher exited before a connection. Native Edge passed direct-file, fixed formatting, both flavor actions, reset, and offline admission. The offline Network panel showed the local HTML and one authored Blob worker. Edge scripted negatives remain pending.
+
+The Chrome check for an exact 2 MiB synthetic comment and one visible character took about 82 ms end-to-end in this harness. The sample includes synthetic clipboard dispatch and the worker round trip. It makes no Office performance claim.
+
+## Accepted Phase 2B-R1 baseline
+
+The owner approved installed npm 11.21.3 with Node 24.22.3 and TypeScript 6.0.3 and retained that toolchain for Phase 2C. The packageManager field continues to record npm 11.19.1. Execute the installed npm CLI through the approved Node executable and resolve validation subprocesses to the same Node. The original 93 scenarios passed before remediation and all 14 original build outputs reproduced byte-for-byte with that toolchain. The dependency graph, lockfile and compiler configuration were preserved.
+
+R1 adds 53 Node provenance and response scenarios in `tests/prototype/phase2b-r1.test.mjs`. These cover supported and lost provenance, credible parser responses, exact envelopes and diagnostics, node and text limits, duplicate and cyclic data, canonical policy values, and export consistency. The historical Phase 2B secondary rejection scenario now forces a secondary comparison difference after a valid native worker response. The new suite covers earlier rejection of out-of-policy worker data.
+
+The separate R1 browser harness tests the packaged standalone artifact and distinguishes real workers from simulated failures. It records worker byte hashes, Blob allocations and releases, termination and handler release, no unexpected resource attempts across ordinary and offline runs, and a separate worker CSP negative control. These counts measure observed lifecycle events. Native clipboard timing and memory are outside those measurements. The independent review package contains the complete Chrome and Edge commands, logs, manifests and browser limitations.
+
+The accepted baseline is 146 automated tests and 32 scripted checks per primary browser. Independent review ran 77 direct tests and 69 adapted worker-based tests. The standalone Windows builds, native clipboard operations and browser harness runs are Codex evidence. Historical Edge startup failures remain documented alongside the successful matrices on the tested installation.

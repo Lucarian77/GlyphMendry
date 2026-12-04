@@ -23,6 +23,10 @@ export async function startBrowser(executable) {
   let input = Buffer.alloc(0);
   const pending = new Map();
   const events = [];
+  const monitoredWorkers = new Map();
+  const monitoredParents = new Set();
+  const workerProbes = new Map();
+  const monitorFailures = [];
 
   function failCommands(error) {
     for (const waiter of pending.values()) {
@@ -41,7 +45,12 @@ export async function startBrowser(executable) {
       const message = JSON.parse(input.subarray(0, end).toString('utf8'));
       input = input.subarray(end + 1);
       if (!message.id) {
-        if (['Network.requestWillBeSent', 'Network.loadingFailed', 'Page.frameNavigated'].includes(message.method)) {
+        if (message.method === 'Target.attachedToTarget' && monitoredParents.has(message.sessionId)) {
+          const workerSession = message.params.sessionId;
+          monitoredWorkers.set(workerSession, message.sessionId);
+          void observeWorker(workerSession, workerProbes.get(message.sessionId));
+        }
+        if (['Network.requestWillBeSent', 'Network.loadingFailed', 'Page.frameNavigated', 'Log.entryAdded'].includes(message.method)) {
           events.push(message);
         }
         continue;
@@ -67,15 +76,39 @@ export async function startBrowser(executable) {
     });
   }
 
-  async function tab() {
+  async function observeWorker(sessionId, probe) {
+    try {
+      await send('Network.enable', {}, sessionId);
+      await send('Log.enable', {}, sessionId);
+    } catch (error) {
+      monitorFailures.push(error.message);
+    } finally {
+      await send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(error => monitorFailures.push(error.message));
+    }
+    if (probe) {
+      await probe((method, params) => send(method, params, sessionId)).catch(error => monitorFailures.push(error.message));
+    }
+  }
+
+  async function tab({ workers = false, workerProbe } = {}) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params) => send(method, params, sessionId);
     await call('Page.enable');
     await call('Network.enable');
+    if (workers) {
+      monitoredParents.add(sessionId);
+      if (workerProbe) workerProbes.set(sessionId, workerProbe);
+      await call('Log.enable');
+      await call('Target.setAutoAttach', {
+        autoAttach: true, waitForDebuggerOnStart: true, flatten: true,
+        filter: [{ type: 'worker', exclude: false }, { exclude: true }],
+      });
+    }
     return {
       call,
-      events: () => events.filter((entry) => entry.sessionId === sessionId),
+      events: () => events.filter((entry) => entry.sessionId === sessionId || monitoredWorkers.get(entry.sessionId) === sessionId),
+      workers: () => ({ count: [...monitoredWorkers.values()].filter(parent => parent === sessionId).length, monitorFailures: [...monitorFailures] }),
       async evaluate(expression) {
         const answer = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
         if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.text);

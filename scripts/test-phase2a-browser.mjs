@@ -259,8 +259,9 @@ try {
     write() { return new Promise(resolve => { window.finishTestWrite = resolve; }); }
   }})`);
   await click(app, 'copy-rich');
-  assert.equal(await text(app, 'copy-status'), 'Clipboard write pending…');
+  assert.equal(await text(app, 'write-pending'), 'Clipboard write pending…');
   await click(app, 'reset');
+  assert.equal(await text(app, 'write-pending'), 'Clipboard write pending…');
   await app.evaluate('window.finishTestWrite()');
   await until(() => app.evaluate("!document.querySelector('#copy-rich').disabled"), 'pending write completion');
   assert.equal(await text(app, 'copy-status'), 'No copy requested.');

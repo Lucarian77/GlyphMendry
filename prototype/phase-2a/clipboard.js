@@ -2,15 +2,18 @@
   'use strict';
 
   const specimen = /* PACKAGED_SPECIMEN */ null;
+  const inspectCapture = /* PACKAGED_CAPTURE_HANDLER */ null;
   const captureLimit = 2 * 1024 * 1024;
   const diagnosticLimit = 4096;
   const get = (id) => document.getElementById(id);
   const intake = get('intake');
   const captureStatus = get('capture');
   const copyStatus = get('copy-status');
+  const pendingStatus = get('write-pending');
   const copyPlain = get('copy-plain');
   const copyRich = get('copy-rich');
   const selectPlain = get('select-plain');
+  const selectSpecimen = get('select-specimen');
   const manual = get('manual');
   const manualText = get('manual-text');
   const plainDiagnostic = get('plain-diagnostic');
@@ -28,7 +31,10 @@
   function refreshActions() {
     copyPlain.disabled = pending || !usablePlain();
     copyRich.disabled = pending;
-    selectPlain.disabled = !usablePlain();
+    selectPlain.disabled = pending || !usablePlain();
+    selectSpecimen.disabled = pending;
+    pendingStatus.hidden = !pending;
+    pendingStatus.textContent = pending ? 'Clipboard write pending…' : '';
   }
 
   function hideManual() {
@@ -39,6 +45,7 @@
   function reset() {
     revision += 1;
     capture = null;
+    inspectCapture?.(null);
     intake.value = '';
     hideManual();
     plainDiagnostic.textContent = '';
@@ -84,6 +91,7 @@
     plainDiagnostic.textContent = diagnostic(plain);
     htmlDiagnostic.textContent = diagnostic(html);
     captureStatus.textContent = `text/plain: ${describe(plain)}. text/html: ${describe(html)}. Flavors are shown independently.`;
+    inspectCapture?.(capture);
     refreshActions();
   });
 
@@ -94,7 +102,7 @@
   get('reset').addEventListener('click', reset);
 
   function selectText(event, text) {
-    if (!event.isTrusted || text === null) return;
+    if (!event.isTrusted || pending || text === null) return;
     manualText.value = text;
     manual.hidden = false;
     manualText.focus();
@@ -103,7 +111,7 @@
   }
 
   selectPlain.addEventListener('click', (event) => selectText(event, usablePlain() ? capture.plain : null));
-  get('select-specimen').addEventListener('click', (event) => selectText(event, specimen.plain));
+  selectSpecimen.addEventListener('click', (event) => selectText(event, specimen.plain));
 
   async function write(event, rich) {
     if (!event.isTrusted || pending || (!rich && !usablePlain())) return;
@@ -125,7 +133,8 @@
     const requestedRevision = ++revision;
     pending = true;
     hideManual();
-    copyStatus.textContent = 'Clipboard write pending…';
+    copyStatus.textContent = '';
+    refreshActions();
     try {
       const writing = rich
         ? clipboard.write([new ClipboardItem({
@@ -133,7 +142,6 @@
           'text/html': new Blob([specimen.html], { type: 'text/html' }),
         })])
         : clipboard.writeText(capture.plain);
-      refreshActions();
       await writing;
       if (requestedRevision === revision) {
         copyStatus.textContent = rich ? 'Synthetic rich specimen copied.' : 'Captured plain text copied.';

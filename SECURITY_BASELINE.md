@@ -18,8 +18,26 @@ Independent review accepted those Edge coverage limits. Scripted hostile input, 
 
 **GM-R2A-001.** A simulated pending application write can compete with manual copy because the prototype can expose manual selection or hide the pending indication after reset while an OS write is still outstanding. Independent review reproduced the conflict with a test double. Native Windows timing was unverified. Phase 2B must keep pending status visible across reset, suppress application-provided selection and writes until settlement, and prevent stale completion from changing current document status.
 
+## Phase 2B verified controls
+
+The first parse runs in a bounded data-only worker. A private Trusted Types policy accepts only the build-generated Blob URL for the current creation, once. The packaged CSP enforces Trusted Types and denies remote scripts, connections and resources. DOMPurify receives detached admitted nodes with `IN_PLACE: true` and `TRUSTED_TYPES_POLICY: null`. Any change to the detached tree refuses preview and export. Browser behavior without Trusted Types is outside the confirmed matrix.
+
+The model admits ten enumerated CSS properties. Explicit CSSOM property writes preserve typed values while the CSP forbids inline style attributes. Preview omits link and citation destinations. An export representation may preserve checked HTTP(S) destinations and is displayed as diagnostic text. Recognized provenance loss withholds the representation. Chrome page and worker observers recorded zero input-induced requests, including blocked attempts and attempted local-file loads. Edge passed native fixed-fixture and offline admission. Its scripted negative matrix remains pending.
+
+GM-R2A-001 is covered by synthetic delayed writes in the packaged Chrome prototype. App writes and both manual selection controls stay disabled until settlement. Reset or replacement clears document references and keeps the pending indication visible. The application cannot cancel an OS write or control copying outside the app.
+
+## Accepted Phase 2B-R1 controls
+
+The worker response is validated as data before even a detached document is constructed. The receiver enforces exact response variants and allowed refusal codes, known bounded diagnostic fields, the original typed attribute and style policy, ordered node structure and canonical serialization. It clears derived state on invalid data or presentation failure, while the independent captured plain flavor remains available. The sanitizer still compares the independently constructed detached tree and the worker still reparses the export model.
+
+Provenance recognition includes supported metadata fields and note roles, case-insensitive author or source metadata, recognized citation elements and comments, and removed identifiers or relationship fields in a recognized context. Recognition runs in excluded subtrees and template content. When information is lost, the export diagnostic is withheld and safe preview remains available. Other producer-specific metadata and relationships may be outside this recognition policy.
+
+Scripted browser instrumentation checks authored Blob bytes, data-only messages, paired URL revocations, handler cleanup and worker termination across actual admission and refusal and simulated failure paths. A separate worker-local data-URL control verifies that inherited CSP denies connections. Lifecycle accounting leaves GC and peak memory unmeasured.
+
+Independent review accepted GM-R2B-001, GM-R2B-004 and GM-R2B-005 within the tested worker, provenance and response contracts. GM-R2B-003 is closed for the tested Edge installation. GM-R2A-001 remains closed at the application-control level with native OS race timing unverified. GM-R2A-002 remains closed for the reviewed Trusted Types architecture.
+
 ## Later proof
 
-Phase 2 must establish a data-only HTML parse before browser DOM exposure, a narrow sanitizer and CSS/URL policy, inert previews, and zero input-induced resource-load attempts. Test the packaged file and compare against native Office clipboard transfer. Disclose presentation losses and preserve known provenance or withhold rich output if preservation cannot be proved.
+Production trusted-context attestation, dual-flavor alignment, active scan binding, formatting-preserving edits and native Office transfer are later gates. Preserve recognized provenance or withhold affected rich output.
 
 File-byte fidelity, accessibility, system clipboard policy, browser-wide offline behavior, DOCX, batch processing and release artifacts require their own gates. Security and dependency findings for Phase 1 do not certify these future features.

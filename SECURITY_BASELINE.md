@@ -38,6 +38,8 @@ Independent review accepted GM-R2B-001, GM-R2B-004 and GM-R2B-005 within the tes
 
 ## Later proof
 
+Phase 2C independent review accepted the narrow source-equivalence and positional alignment contract and closed GM-R2B-008 within it. Imported clipboard HTML remains immutable as captured. Material parser or admission differences, conflicting plain text and unsupported semantics prevent rich editing. Application and destination clipboard fidelity outside the approved browser fixtures remains an Office interoperability measurement. Phase 2D keeps the security boundary unchanged and requires isolated synthetic sources and destinations, no sending or synchronization, and no access to existing Office content.
+
 Production trusted-context attestation, dual-flavor alignment, active scan binding, formatting-preserving edits and native Office transfer are later gates. Preserve recognized provenance or withhold affected rich output.
 
 File-byte fidelity, accessibility, system clipboard policy, browser-wide offline behavior, DOCX, batch processing and release artifacts require their own gates. Security and dependency findings for Phase 1 do not certify these future features.

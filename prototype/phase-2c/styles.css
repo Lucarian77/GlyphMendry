@@ -1,0 +1,18 @@
+body {
+  font: 1rem/1.5 system-ui, sans-serif;
+  margin: 1rem auto 3rem;
+  max-width: 62rem;
+  padding: 0 1rem;
+}
+textarea { box-sizing: border-box; display: block; width: 100%; }
+pre, .preview {
+  border: 1px solid GrayText;
+  overflow-wrap: anywhere;
+  padding: 0.5rem;
+}
+pre { white-space: pre-wrap; }
+#findings { max-height: 18rem; overflow: auto; }
+#findings label { display: block; }
+.preview td, .preview th { border: 1px solid GrayText; }
+button, select, input { font: inherit; }
+input[type="number"] { max-width: 7rem; }

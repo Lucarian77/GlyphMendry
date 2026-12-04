@@ -62,3 +62,9 @@ R1 adds 53 Node provenance and response scenarios in `tests/prototype/phase2b-r1
 The separate R1 browser harness tests the packaged standalone artifact and distinguishes real workers from simulated failures. It records worker byte hashes, Blob allocations and releases, termination and handler release, no unexpected resource attempts across ordinary and offline runs, and a separate worker CSP negative control. These counts measure observed lifecycle events. Native clipboard timing and memory are outside those measurements. The independent review package contains the complete Chrome and Edge commands, logs, manifests and browser limitations.
 
 The accepted baseline is 146 automated tests and 32 scripted checks per primary browser. Independent review ran 77 direct tests and 69 adapted worker-based tests. The standalone Windows builds, native clipboard operations and browser harness runs are Codex evidence. Historical Edge startup failures remain documented alongside the successful matrices on the tested installation.
+
+## Accepted Phase 2C baseline
+
+Phase 2C adds 25 automated alignment, review, transform and packaging cases for 171 total. Chrome and Edge each passed 47 scripted scenarios, including three Phase 2C native rich clipboard round trips per browser. Two local clean Windows builds agreed on 17 outputs and retained earlier output bytes. Core coverage remains 100% lines, 98.76% branches and 100% functions for the three measured behavioral modules.
+
+The independent reviewer verified source and applicable tests in Linux. Native Windows browser validation, exact Windows rebuilds and resource observations are Codex evidence. Node 24.22.3, npm 11.21.3 under the approved exception and TypeScript 6.0.3 remain required. The reviewed manifest retains npm 11.19.1 in the packageManager field. Office-origin alignment and real Office destinations require separate evidence. No native OS race or peak-memory measurement is part of this baseline.

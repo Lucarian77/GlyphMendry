@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="%%POLICY%%">
+<title>GlyphMendry | Reviewed clipboard transformations</title>
+<style>%%STYLE%%</style>
+</head>
+<body>
+<main>
+  <h1>GlyphMendry</h1>
+  <p id="environment"></p>
+  <label for="intake">Paste into this field</label>
+  <textarea id="intake" rows="2" spellcheck="false"></textarea>
+  <p id="capture-status" role="status">No paste captured.</p>
+  <p id="alignment" role="status"></p>
+  <button id="restore" type="button">Restore original session</button>
+  <button id="reset" type="button">Reset in-app data</button>
+  <h2>Original</h2>
+  <p>Plain excerpt shows escaped characters and the first 4,096 UTF-16 units.</p>
+  <pre id="original-text"></pre>
+  <div id="original-preview" class="preview" aria-label="Inert original HTML preview"></div>
+  <h2>Review</h2>
+  <label for="profile">Profile</label>
+  <select id="profile">
+    <option value="inspect-only">Inspect only</option>
+    <option value="prose">Prose</option>
+    <option value="source-code">Source code</option>
+    <option value="markdown">Markdown</option>
+  </select>
+  <p>Use original UTF-16 offsets. Confirm that the range contains ordinary prose, including both neighbors of each edit.</p>
+  <label for="start">Start (inclusive)</label>
+  <input type="number" id="start" min="0" step="1" value="0">
+  <label for="end">End (exclusive)</label>
+  <input type="number" id="end" min="1" step="1">
+  <button id="attest" type="button">Attest current prose range</button>
+  <p id="attestation" role="status">No prose range attested.</p>
+  <button id="scan" type="button">Scan original</button>
+  <p id="scan-status" role="status"></p>
+  <fieldset id="findings-box">
+    <legend>Individual findings</legend>
+    <div id="findings"></div>
+  </fieldset>
+  <button id="apply" type="button">Apply selected corrections</button>
+  <h2>Reviewed result</h2>
+  <pre id="result-text" aria-live="polite"></pre>
+  <div id="result-preview" class="preview" aria-label="Inert result preview"></div>
+  <p>
+    <button id="copy-original" type="button">Copy original plain text</button>
+    <button id="copy-plain" type="button">Copy reviewed plain text</button>
+    <button id="copy-rich" type="button">Copy reviewed rich text</button>
+  </p>
+  <p id="write-pending" role="status" hidden>Clipboard write pending…</p>
+  <p id="copy-status" role="status"></p>
+  <p>
+    <button id="select-original" type="button">Select original plain text</button>
+    <button id="select-plain" type="button">Select reviewed plain text</button>
+  </p>
+  <div id="manual" hidden>
+    <label for="manual-text">Plain text for manual copy</label>
+    <textarea id="manual-text" readonly rows="4"></textarea>
+  </div>
+</main>
+<script>%%SCRIPT%%</script>
+</body>
+</html>

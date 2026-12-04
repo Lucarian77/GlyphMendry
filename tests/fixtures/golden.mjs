@@ -1,0 +1,58 @@
+// Explicit expected values for synthetic specimens. These are independent of generated metadata.
+export const golden = [
+  ['no-break-space', 0x00a0, 'NO-BREAK SPACE', 'Zs', 'profile'],
+  ['narrow-no-break-space', 0x202f, 'NARROW NO-BREAK SPACE', 'Zs', 'report-only'],
+  ['zero-width-space', 0x200b, 'ZERO WIDTH SPACE', 'Cf', 'report-only'],
+  ['soft-hyphen', 0x00ad, 'SOFT HYPHEN', 'Cf', 'report-only'],
+  ['word-joiner', 0x2060, 'WORD JOINER', 'Cf', 'protected-rule'],
+  ['zero-width-no-break-space', 0xfeff, 'ZERO WIDTH NO-BREAK SPACE', 'Cf', 'report-only'],
+  ['shaping-and-joining', 0x200c, 'ZERO WIDTH NON-JOINER', 'Cf', 'protected-rule'],
+  ['bidi-control', 0x202e, 'RIGHT-TO-LEFT OVERRIDE', 'Cf', 'protected-rule'],
+  ['invisible-operator', 0x2061, 'FUNCTION APPLICATION', 'Cf', 'protected-rule'],
+  ['deprecated-format-control', 0x206a, 'INHIBIT SYMMETRIC SWAPPING', 'Cf', 'report-only'],
+  ['script-filler-or-braille-blank', 0x2800, 'BRAILLE PATTERN BLANK', 'So', 'protected-rule'],
+  ['layout-space', 0x2000, 'EN QUAD', 'Zs', 'report-only'],
+  ['line-or-paragraph-separator', 0x2028, 'LINE SEPARATOR', 'Zl', 'protected-rule'],
+  ['variation-selector', 0xe0100, 'VARIATION SELECTOR-17', 'Mn', 'protected-rule'],
+  ['emoji-sequence-component', 0xe007f, 'CANCEL TAG', 'Cf', 'protected-rule'],
+  ['non-layout-control', 0x0000, null, 'Cc', 'report-only', 'NULL'],
+  ['isolated-surrogate', 0xd800, null, 'Cs', 'protected-rule'],
+];
+
+// This is a code-point inventory only. Classification and actions are GlyphMendry policy.
+export const referenceInventory = [
+  [0x200b, 'zero-width-space'], [0x200c, 'shaping-and-joining'], [0x200d, 'shaping-and-joining'],
+  [0xfeff, 'zero-width-no-break-space'], [0x00a0, 'no-break-space'], [0x2060, 'word-joiner'],
+  [0x2061, 'invisible-operator'], [0x2062, 'invisible-operator'], [0x2063, 'invisible-operator'],
+  [0x2064, 'invisible-operator'], [0x206a, 'deprecated-format-control'],
+  [0x206b, 'deprecated-format-control'], [0x206c, 'deprecated-format-control'],
+  [0x206d, 'deprecated-format-control'], [0x206e, 'deprecated-format-control'],
+  [0x206f, 'deprecated-format-control'], [0x180e, 'shaping-and-joining'],
+  [0x2800, 'script-filler-or-braille-blank'], [0x3164, 'script-filler-or-braille-blank'],
+  [0x1160, 'script-filler-or-braille-blank'],
+];
+
+export const multilingual = [
+  ['English', 'An ordinary sentence. “Quoted”—with punctuation…'],
+  ['French', '«\u202fBonjour\u00a0!\u202f» Une idée.'],
+  ['Romanian', 'În București, Ștefan și Țara.'],
+  ['Arabic', 'العَرَبِيَّة\u061c ١٢٣'],
+  ['Persian', 'می\u200cروم'],
+  ['Indic', 'क्\u200dष नमस्ते'],
+  ['Korean', '한글 ᅟᅡᅠ ㅤ'],
+  ['Southeast Asian', 'ภาษา\u200bไทย ភាសា\u200bខ្មែរ'],
+  ['mixed bidi', 'abc \u2067עברית\u2069 123 \u200fxyz'],
+  ['decomposition', 'Cafe\u0301 a\u034f\u0301'],
+  ['emoji', '👩🏿\u200d💻 🇷🇴 1\ufe0f\u20e3 🏴\u{e0067}\u{e0062}\u{e007f} ✈\ufe0e'],
+  ['supplementary', '𐐀𐑉😀'],
+  ['isolated UTF-16', '\ud800x\udc00y\udfffz'],
+  ['spacing and units', '10\u00a0kg and 12\u202f000'],
+  ['invisible math', 'f\u2061(x) a\u2062b 1\u2063x 1\u2064y'],
+  ['code', '\tconst sample = "a\u00a0b";\r\n    let c = 2;'],
+  ['Markdown', 'List  \r\n- `a\u00a0b`\n\tindent'],
+  ['URL', 'https://example.invalid/a%20b'],
+  ['citation', '[Example\u00a0Author, 2026]'],
+  ['repeated text', 'a\u00a0b a\u00a0b a\u00a0b'],
+  ['newline forms', '\r\nA\rB\nC\r\n'],
+  ['empty', ''],
+];

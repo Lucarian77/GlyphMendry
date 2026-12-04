@@ -1,0 +1,18 @@
+{
+  "name": "glyphmendry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": "24.x" },
+  "packageManager": "npm@11.19.1",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "unicode:verify": "node scripts/generate-unicode.mjs --check",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/core/unicode/engine.ts --test-coverage-include=src/core/unicode/context.ts --test-coverage-include=src/core/unicode/catalogue.ts --test-coverage-lines=90 --test-coverage-branches=85 --test-coverage-functions=95 tests/unit/*.test.mjs",
+    "benchmark": "node --expose-gc scripts/benchmark-unicode.mjs"
+  },
+  "devDependencies": { "typescript": "6.0.3" }
+}

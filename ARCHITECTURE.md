@@ -1,0 +1,22 @@
+# Phase 1 architecture
+
+The entry point is [src/core/unicode/index.ts](src/core/unicode/index.ts). The core depends on ECMAScript and its own modules. Node type stripping runs the source in development, strict TypeScript performs type checking, and the local build emits ESM and declarations.
+
+| API | Contract |
+|---|---|
+| `createRevision(text, options?)` | Creates an immutable source snapshot. The default profile is Inspect Only. The snapshot owns frozen, canonical copies of the validated context ranges. Invalid options or ranges throw without quoting source text. |
+| `scan(revision)` | Returns a frozen result with status, counts, catalogue version, and findings in source order. Finding IDs combine rule ID and UTF-16 offset within that scan. |
+| `plan(revision, scanResult, selectedIds)` | Accepts an authentic, complete scan for that exact revision. Rejects unknown, ineligible, or duplicate IDs. An empty selection produces a no-op plan. Accepted edits are ordered by position and derived from the catalogue. |
+| `validatePlan(revision, candidate)` | Requires a plan issued by this engine instance for the exact revision. Rechecks the current catalogue version and profile, source code unit, finding ID, operation, valid intervals, ordering, and current protection policy. |
+| `apply(revision, candidate)` | Validates the entire plan before copying any output. Returns a derived immutable revision, number of applied edits, and a new scan of the result. An invalid plan returns a reason and produces no revision. |
+
+## Positions, counts and scope
+
+- Offsets and ranges are UTF-16, zero-based and half-open. Finding line and UTF-16 column are one-based. CRLF counts as one line break. Lone CR and LF also start a line. The original line breaks are preserved. U+0085, U+2028 and U+2029 have catalogue entries without affecting this diagnostic line policy.
+- Scalar counts include Unicode scalar values. A valid supplementary scalar occupies two code units. Isolated surrogates occupy one code unit and have their own count and finding kind. No grapheme counts are exposed.
+- Inspect Only, Source Code, and Markdown are report-only. The Prose profile requires an explicit trusted caller attestation for each eligible interval. That interval must contain U+00A0 and both neighboring code units. Both neighbors must be ASCII letters. A protection span intersecting that three-unit window takes precedence. Protected spans carry a kind such as code, Markdown, URL, citation, identifier, math, typography, shaping, or bidi. The engine does no semantic guessing. Ordinary source may include unsafe-to-edit contexts even between two ASCII letters. An adapter that cannot establish eligibility must leave the range unattested.
+- All context ranges must be nonempty, in-bounds, on scalar boundaries, and non-overlapping within each list. The two lists may overlap. The combined maximum is 10,000 ranges. Positions survive the sole supported edit because U+00A0 and U+0020 each occupy one code unit.
+- Opaque scans and plans are in-memory capabilities. Internal weak associations bind them to an exact snapshot without hashing text or requiring randomness. Clones and serialized plans cannot authorize an edit. Identical text in a different revision is stale. A caller must validate against the current revision. An original immutable snapshot can still be independently reviewed. Releasing a session requires dropping its revisions, scans, and plans, since a retained capability keeps its snapshot reachable.
+- An input above 5,242,880 code units yields `input-limit` with zero scanned units. If inspection encounters more than 10,000 findings, it returns `finding-limit`, the first 10,000 findings and the measured prefix counts. Exactly 10,000 is complete when the remaining input contains no additional finding. Incomplete scans cannot authorize plans. Scan time is linear in code units plus binary range lookups at candidate spaces. The synchronous core cannot interrupt an in-progress call. A future adapter can bound intake and schedule inspection off the UI thread.
+
+See [UNICODE_CATALOGUE.md](UNICODE_CATALOGUE.md) for coverage and [SECURITY_BASELINE.md](SECURITY_BASELINE.md) for trust boundaries.

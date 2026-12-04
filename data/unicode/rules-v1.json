@@ -1,0 +1,158 @@
+{
+  "catalogueVersion": "1.0.0",
+  "rules": [
+    {
+      "id": "no-break-space",
+      "ranges": [[160, 160]],
+      "classification": "spacing",
+      "policy": "review",
+      "operation": "replace-nbsp-with-space",
+      "context": "attested-prose",
+      "rationale": "A no-break space can be intentional. An individually reviewed ordinary space preserves separation and changes line-breaking behavior."
+    },
+    {
+      "id": "narrow-no-break-space",
+      "ranges": [[8239, 8239]],
+      "classification": "spacing",
+      "policy": "report",
+      "operation": null,
+      "context": "any",
+      "rationale": "Narrow no-break spacing can be meaningful in French typography and other contexts."
+    },
+    {
+      "id": "zero-width-space",
+      "ranges": [[8203, 8203]],
+      "classification": "line-breaking",
+      "policy": "report",
+      "operation": null,
+      "context": "any",
+      "rationale": "A zero-width space can provide an intentional break opportunity, including in Southeast Asian scripts."
+    },
+    {
+      "id": "soft-hyphen",
+      "ranges": [[173, 173]],
+      "classification": "line-breaking",
+      "policy": "report",
+      "operation": null,
+      "context": "any",
+      "rationale": "A soft hyphen is a discretionary hyphenation opportunity."
+    },
+    {
+      "id": "word-joiner",
+      "ranges": [[8288, 8288]],
+      "classification": "line-breaking",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "Word joiner intentionally inhibits a line break."
+    },
+    {
+      "id": "zero-width-no-break-space",
+      "ranges": [[65279, 65279]],
+      "classification": "line-breaking",
+      "policy": "report",
+      "operation": null,
+      "context": "any",
+      "rationale": "U+FEFF in a string is preserved. Recognition of an encoding BOM belongs to a file decoder."
+    },
+    {
+      "id": "shaping-and-joining",
+      "ranges": [[847, 847], [6158, 6158], [8204, 8205]],
+      "classification": "shaping",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "These controls or marks can affect shaping, combining order, emoji presentation, or line behavior."
+    },
+    {
+      "id": "bidi-control",
+      "ranges": [[1564, 1564], [8206, 8207], [8234, 8238], [8294, 8297]],
+      "classification": "direction",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "Bidirectional controls can carry intentional direction or isolate boundaries. Their presence merits visibility without automatic changes."
+    },
+    {
+      "id": "invisible-operator",
+      "ranges": [[8289, 8292]],
+      "classification": "math",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "Invisible operators can encode distinct mathematical meaning."
+    },
+    {
+      "id": "deprecated-format-control",
+      "ranges": [[8298, 8303]],
+      "classification": "format-control",
+      "policy": "report",
+      "operation": null,
+      "context": "any",
+      "rationale": "Deprecated controls can occur in legacy data. Inspection leaves their original representation intact."
+    },
+    {
+      "id": "script-filler-or-braille-blank",
+      "ranges": [[4447, 4448], [10240, 10240], [12644, 12644], [65440, 65440]],
+      "classification": "script",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "Hangul fillers and braille blank have script and rendering semantics distinct from an ordinary space."
+    },
+    {
+      "id": "layout-space",
+      "ranges": [[5760, 5760], [8192, 8202], [8287, 8287], [12288, 12288]],
+      "classification": "spacing",
+      "policy": "report",
+      "operation": null,
+      "context": "any",
+      "rationale": "These spaces can express intentionally different widths, typography, or script conventions."
+    },
+    {
+      "id": "line-or-paragraph-separator",
+      "ranges": [[8232, 8233]],
+      "classification": "line-breaking",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "These separators can carry structural meaning. Diagnostic line numbering uses CRLF, CR, and LF independently."
+    },
+    {
+      "id": "variation-selector",
+      "ranges": [[6155, 6157], [6159, 6159], [65024, 65039], [917760, 917999]],
+      "classification": "presentation",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "Variation selectors can encode a distinct presentation or ideographic variation."
+    },
+    {
+      "id": "emoji-sequence-component",
+      "ranges": [[8419, 8419], [127462, 127487], [127995, 127999], [917536, 917631]],
+      "classification": "presentation",
+      "policy": "protect",
+      "operation": null,
+      "context": "any",
+      "rationale": "Regional indicators, keycap marks, skin tones, and tag characters may be parts of meaningful sequences."
+    },
+    {
+      "id": "non-layout-control",
+      "ranges": [[0, 8], [11, 12], [14, 31], [127, 159]],
+      "classification": "control",
+      "policy": "report",
+      "operation": null,
+      "context": "any",
+      "rationale": "C0/C1 code points can be protocol or legacy controls. TAB, CR, and LF are ordinary preserved layout here."
+    },
+    {
+      "id": "isolated-surrogate",
+      "ranges": [[55296, 57343]],
+      "classification": "malformed-utf16",
+      "policy": "protect",
+      "operation": null,
+      "context": "isolated-code-unit",
+      "rationale": "An isolated surrogate code unit is not a scalar value and must be reported without repair."
+    }
+  ]
+}

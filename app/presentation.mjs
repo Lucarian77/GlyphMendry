@@ -7,14 +7,35 @@ export const queryLimit = 80;
 const byRule = new Map(catalogue.map(rule => [rule.id, rule]));
 const hidden = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu;
 const escapeUnit = value => '\\u' + value.charCodeAt(0).toString(16).padStart(4, '0');
+export const readableText = text => text.replace(hidden,
+  value => '[' + (value.length === 1 ? escapeUnit(value) : codePoint(value.codePointAt(0))) + ']');
+
+function displayBoundary(text, offset) {
+  return scalarBoundary(text, offset) && !(text[offset - 1] === '\r' && text[offset] === '\n');
+}
+
+export function reviewRange(text, start, end) {
+  if (!displayBoundary(text, start) || !displayBoundary(text, end) || start >= end || end > excerptLimit) return null;
+  return { start, end, displayed: readableText(text.slice(start, end)) };
+}
+
+export function originalWindow(text, focus, size = excerptLimit, bound = text.length) {
+  if (!displayBoundary(text, focus.start) || !displayBoundary(text, focus.end) ||
+      focus.start >= focus.end || focus.end > bound || focus.end - focus.start > size) return null;
+  let start = Math.max(0, Math.min(focus.start - Math.floor((size - (focus.end - focus.start)) / 2), bound - size));
+  let end = Math.min(bound, start + size);
+  if (!displayBoundary(text, start)) start++;
+  if (!displayBoundary(text, end)) end--;
+  return start <= focus.start && end >= focus.end ? { start, end } : null;
+}
 
 export function excerpt(text) {
   let end = Math.min(text.length, excerptLimit);
-  if (!scalarBoundary(text, end)) end--;
+  if (!displayBoundary(text, end)) end--;
   const visible = text.slice(0, end);
   return {
     end,
-    readable: visible.replace(hidden, value => '[' + (value.length === 1 ? escapeUnit(value) : codePoint(value.codePointAt(0))) + ']'),
+    readable: readableText(visible),
     diagnostic: JSON.stringify(visible).replace(hidden, value => Array.from({ length: value.length }, (_, index) => escapeUnit(value[index])).join('')),
   };
 }

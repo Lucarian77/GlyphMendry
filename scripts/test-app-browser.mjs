@@ -128,6 +128,12 @@ async function open(url, { offline = false, workers = true, workerProbe } = {}) 
   return page;
 }
 async function click(page, selector, allowDisabled = false) {
+  const disclosure = ['#copy-original','#copy-plain-alternative','#select-plain','#select-original'].includes(selector) ? '#copy-options'
+    : ['#attest','#scan'].includes(selector) ? '#advanced'
+    : /^(?:#findings |#finding-|#apply$|#clear-selection$)/.test(selector) ? '#individual-review' : null;
+  if (disclosure && !await page.evaluate('document.querySelector('+JSON.stringify(disclosure)+').open')) {
+    await click(page, disclosure + ' > summary');
+  }
   const [x, y, off] = await page.evaluate(`(() => {
     const e = document.querySelector(${JSON.stringify(selector)});
     if (!e) throw Error('missing test control');
@@ -173,7 +179,10 @@ async function configure(page, end, mode = 'prose') {
     const e=document.getElementById('end'); e.value = ${JSON.stringify(String(end))};
     e.dispatchEvent(new Event('input'));
   })()`);
-  if (mode === 'prose') await click(page, '#attest');
+  if (mode === 'prose') {
+    await click(page, '#attest');
+    if (await page.evaluate("!document.getElementById('prose-proposal').hidden")) await click(page, '#confirm-prose');
+  }
   await click(page, '#scan');
 }
 async function selectApply(page) {
@@ -354,7 +363,7 @@ try {
   await click(page, '#findings input:not(:disabled)');
   await page.evaluate("gmC.mode='held'");
   await click(page, '#apply');
-  await status(page, 'result-empty', /Validating/);
+  await status(page, 'result-technical', /Validating/);
   await simulate(page, 'a\u00a0b', '<p>a\u00a0b</p>');
   await status(page, 'alignment', /Exact alignment/);
   await page.evaluate(`gmC.stale({data:${JSON.stringify(admitHtml('<p>a b</p>'))}}); delete gmC.stale`);
@@ -368,7 +377,7 @@ try {
   await click(page, '#findings input:not(:disabled)');
   await page.evaluate(`gmC.mode='reply'; gmC.payload=${JSON.stringify(admitHtml('<em>a b</em>'))}`);
   await click(page, '#apply');
-  await status(page, 'result-empty', /export-reparse/);
+  await status(page, 'result-technical', /export-reparse/);
   assert(await disabled(page, 'copy-rich'));
   assert.equal(await txt(page, 'result-preview'), '');
   record('well-formed but foreign transformed model cannot publish or export', { simulatedWorkerResponse: true });
@@ -379,7 +388,7 @@ try {
   await click(page, '#findings input:not(:disabled)');
   await page.evaluate("gmC.originalEqual = Node.prototype.isEqualNode; Node.prototype.isEqualNode = () => false");
   await click(page, '#apply');
-  await status(page, 'result-empty', /secondary-check/);
+  await status(page, 'result-technical', /secondary-check/);
   await page.evaluate("Node.prototype.isEqualNode = gmC.originalEqual; delete gmC.originalEqual");
   assert.equal(await txt(page, 'result-preview'), '');
   assert(await disabled(page, 'copy-rich'));
@@ -525,10 +534,308 @@ try {
   assert.equal(await page.evaluate("document.querySelectorAll('#findings li').length"), 0);
   record('scalar-safe excerpt boundary and reachable final incomplete page', { rowsBound: 50, incompleteFindingCount: 10000 });
 
+  await page.evaluate("gmC.writeCount=0; void Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){gmC.writeCount++;return Promise.resolve();},write(){gmC.writeCount++;return Promise.resolve();}}})");
+  await simulate(page, 'Ordinary synthetic text.', null);
+  await status(page, 'scan-status', /^0 findings/);
+  await status(page, 'result-empty', /No changes required/);
+  assert.equal(await txt(page, 'result-text'), '');
+  assert(await disabled(page, 'copy-plain'));
+  assert(await disabled(page, 'copy-rich'));
+  assert.equal(await page.evaluate('gmC.writeCount'), 0);
+  await page.evaluate('delete navigator.clipboard');
+  await click(page, '#copy-unchanged');
+  await status(page, 'copy-status', /Plain text copied/);
+  const unchanged = await nativePaste(destination, '#destination');
+  assert.deepEqual(unchanged.types, ['text/plain']);
+  assert.equal(unchanged.plain, 'Ordinary synthetic text.');
+  await focus(page);
+  await simulate(page, 'a\u200bb', null);
+  await status(page, 'scan-status', /^1 findings/);
+  await status(page, 'result-empty', /No supported corrections/);
+  assert(await disabled(page, 'copy-plain'));
+  assert(await page.evaluate("document.querySelector('#review-prose').hidden"));
+  record('auto inspection is read-only; zero and unsupported findings permit only explicit unchanged plain output');
+
+  const repeated = '😀 a\u00a0b\r\na\u00a0b';
+  await simulate(page, repeated, null);
+  assert.match(await txt(page, 'scan-status'), /^2 findings/);
+  assert(await disabled(page, 'apply'));
+  await click(page, '#review-prose');
+  assert.equal(await txt(page,'prose-text'),repeated);
+  await page.evaluate("document.querySelector('#confirm-prose').click()");
+  assert.equal(await txt(page, 'metric-eligible'), 'Review needed');
+  await click(page, '#confirm-prose');
+  assert.equal(await txt(page, 'metric-eligible'), '2');
+  assert.match(await txt(page, 'selection-status'), /^0 selected/);
+  assert(await disabled(page, 'apply'));
+  await click(page, '#individual-review > summary');
+  const ax = (await page.call('Accessibility.getFullAXTree')).nodes.filter(node => !node.ignored && node.role.value === 'checkbox');
+  assert(ax.some(node => /Line 1, column 5/.test(node.name.value) && /UTF-16 \[4, 5\)/.test(node.description.value)));
+  assert(ax.some(node => /Line 2, column 2/.test(node.name.value) && /UTF-16 \[9, 10\)/.test(node.description.value)));
+  await click(page, '#findings li:last-child input');
+  await click(page, '#findings li:last-child summary');
+  await click(page, '#findings li:last-child details button');
+  assert.equal(await page.evaluate("document.querySelector('#original-readable mark').textContent"), '\u00a0');
+  assert.match(await txt(page,'navigation-status'),/line 2, column 2/);
+  assert.match(await txt(page, 'selection-status'), /^1 selected/);
+  await click(page, '#back-to-finding');
+  assert(await page.evaluate("document.activeElement.matches('#findings li:last-child button')"));
+  await click(page, '#apply');
+  assert.equal(JSON.parse(await txt(page,'result-text')), '😀 a\u00a0b\r\na b');
+  record('trusted visible prose confirmation, original-coordinate AX names, exact navigation, return focus and individual application');
+
+  const distant = 'a\u00a0b '.repeat(1030);
+  await simulate(page, distant, null);
+  await setControl(page, 'finding-page', '21');
+  await click(page, '#finding-go');
+  await page.evaluate("gmC.oldJump=document.querySelector('#findings li:last-child details button')");
+  await click(page, '#findings li:last-child summary');
+  await click(page, '#findings li:last-child details button');
+  assert.match(await txt(page,'navigation-status'),/Outside the prose confirmation limit/);
+  assert(await page.evaluate("document.querySelector('#review-prose').hidden"));
+  assert((await txt(page,'original-readable')).length<=4096);
+  assert.match(await txt(page,'page-status'),/Page 21/);
+  await simulate(page, distant, null);
+  await page.evaluate("document.querySelector('#findings li').append(gmC.oldJump)");
+  await click(page, '#findings li:first-child > button');
+  assert(await page.evaluate("document.querySelector('#original-navigation').hidden"));
+  await page.evaluate('gmC.oldJump.remove(); delete gmC.oldJump');
+  await click(page,'#review-prose');
+  await simulate(page,'a\u00a0b',null);
+  assert(await page.evaluate("document.querySelector('#prose-proposal').hidden && !document.querySelector('#prose-text').textContent"));
+  assert.equal(await txt(page,'metric-eligible'),'Review needed');
+  record('distant navigation is bounded and inspection-only; stale rows and same-text replacement cannot authorize');
+
+  await simulate(page,'a\u00a0b','<p><b>a\u00a0b</b></p>');
+  await status(page,'alignment',/Exact alignment/);
+  assert(await page.evaluate("!document.querySelector('#original-format').hidden && document.querySelector('#original-plain').hidden"));
+  await click(page,'#review-prose');
+  await click(page,'#confirm-prose');
+  await selectApply(page);
+  await click(page,'#view-formatted');
+  await page.call('Input.dispatchKeyEvent',{type:'rawKeyDown', key:'ArrowRight', code:'ArrowRight', windowsVirtualKeyCode:39});
+  assert(await page.evaluate("document.activeElement.id==='view-plain' && document.querySelector('#view-plain').getAttribute('aria-selected')==='true' && document.querySelector('#result-format').hidden && !document.querySelector('#result-plain').hidden"));
+  await click(page,'#copy-rich');
+  await status(page,'copy-status',/Reviewed rich result copied/);
+  const toggled = await nativePaste(destination,'#destination');
+  assert.deepEqual(toggled.types,['text/plain','text/html']);
+  assert.equal(toggled.plain,'a b');
+  assert.equal(admitHtml(clipboardFragment(toggled.html)).exportHtml,'<p><b>a b</b></p>');
+  await focus(page);
+  await click(page,'#copy-plain-alternative');
+  await status(page,'copy-status',/Plain text copied/);
+  assert.deepEqual((await nativePaste(destination,'#destination')).types,['text/plain']);
+  await focus(page);
+  record('keyboard comparison tabs are exclusive and cannot change validated rich or explicit plain bytes');
+
+  const owner = 'The calmest\u00a0oak stood beside the\u00a0garden path during the quiet morning near the rivers.';
+  assert.equal(owner.length, 86);
+  assert.deepEqual([...owner.matchAll(/\u00a0/g)].map(match => match.index), [11, 32]);
+  const hidden = id => page.evaluate(`document.getElementById(${JSON.stringify(id)}).hidden`);
+  const noCleaned = async () => {
+    assert(await disabled(page, 'copy-plain'));
+    assert(await disabled(page, 'copy-rich'));
+    assert.equal(await txt(page, 'result-text'), '');
+  };
+  const startGroup = async () => {
+    await click(page, '#review-prose');
+    await click(page, '#confirm-prose');
+  };
+  const proposeNumeric = async (start, end) => {
+    await setControl(page, 'profile', 'prose', 'change');
+    await setControl(page, 'start', String(start));
+    await setControl(page, 'end', String(end));
+    await click(page, '#attest');
+  };
+  await simulate(page, owner, null);
+  assert(await disabled(page, 'view-formatted'));
+  assert.equal(await page.evaluate("document.getElementById('individual-review').open"), false);
+  await click(page, '#view-plain');
+  await page.call('Input.dispatchKeyEvent',{type:'rawKeyDown', key:'Home', code:'Home', windowsVirtualKeyCode:36});
+  assert.equal(await page.evaluate('document.activeElement.id'), 'view-plain');
+  await click(page, '#review-prose');
+  assert.equal(await txt(page, 'prose-text'), owner);
+  assert.equal(await txt(page, 'prose-range'), 'Original UTF-16 [0, 86)');
+  assert.equal(await txt(page, 'metric-eligible'), 'Review needed');
+  await click(page, '#confirm-prose');
+  assert.match(await txt(page, 'group-summary'), /Replace 2.*U\+00A0.*U\+0020/);
+  assert.match(await txt(page, 'selection-status'), /^0 selected/);
+  await noCleaned();
+  await page.evaluate("document.getElementById('apply-group').click()");
+  await noCleaned();
+  assert.equal(await txt(page, 'metric-applied'), '0');
+  await click(page, '#apply-group');
+  assert.equal(JSON.parse(await txt(page, 'original-text')), owner);
+  const cleanOwner = owner.replaceAll('\u00a0', ' ');
+  assert.equal(JSON.parse(await txt(page, 'result-text')), cleanOwner);
+  assert.equal(await txt(page, 'metric-applied'), '2');
+  assert.equal(await txt(page, 'metric-preserved'), '0');
+  assert.equal(await page.evaluate('document.activeElement.id'), 'copy-plain');
+  await click(page, '#copy-plain');
+  await status(page, 'copy-status', /Plain text copied/);
+  const ownerPaste = await nativePaste(destination, '#destination');
+  assert.deepEqual(ownerPaste.types, ['text/plain']);
+  assert.equal(ownerPaste.plain, cleanOwner);
+  await focus(page);
+  record('R1 owner fixture exact visible range, explicit group approval, metrics and native plain copy', { original: owner, received: ownerPaste, knownOffsets: [11, 32] });
+
+  const many = 'a\u00a0b '.repeat(240);
+  const mixed = many + '\r\n`a\u00a0b`\r\na\u200bb';
+  await simulate(page, mixed, null);
+  await startGroup();
+  assert.match(await txt(page, 'group-summary'), /Replace 240.*2 other reported/);
+  await click(page, '#individual-review > summary');
+  assert.equal(await page.evaluate("document.querySelectorAll('#findings li').length"), 50);
+  await setControl(page, 'finding-search', 'no matching character');
+  assert.equal(await page.evaluate("document.querySelectorAll('#findings li').length"), 0);
+  await click(page, '#apply-group');
+  assert.equal(JSON.parse(await txt(page, 'result-text')), many.replaceAll('\u00a0', ' ') + mixed.slice(many.length));
+  assert.equal(await txt(page, 'metric-applied'), '240');
+  assert.equal(await txt(page, 'metric-preserved'), '2');
+  await simulate(page, owner, null);
+  await startGroup();
+  await click(page, '#findings input:not(:disabled)');
+  assert(await hidden('group-proposal'));
+  await click(page, '#apply');
+  assert.equal(JSON.parse(await txt(page, 'result-text')), owner.replace('\u00a0', ' '));
+  assert.equal(await txt(page, 'metric-applied'), '1');
+  record('R1 group operates across hidden pages and protects other findings; individual selection stays explicit', { eligible: 240, protectedOrReportOnly: 2 });
+
+  for (const [start, end] of [[0, 0], [0, 2], [0, 4], [0, 4097], [4096, 4100], [-1, 8]]) {
+    await simulate(page, 'x\r\n😀a\u00a0b' + ' x'.repeat(2100), null);
+    await proposeNumeric(start, end);
+    assert(await hidden('prose-proposal'), `refused [${start}, ${end})`);
+    assert.match(await txt(page, 'attestation'), /Review refused/);
+    await noCleaned();
+  }
+  const scoped = 'a\u00a0b' + 'x'.repeat(4091) + 'a\u00a0b a\u00a0b';
+  await simulate(page, scoped, null);
+  await startGroup();
+  assert.match(await txt(page,'group-summary'), /Replace 1.*confirmed portion \[0, 4096\).*2 other reported/);
+  await click(page,'#apply-group');
+  assert.equal(JSON.parse(await txt(page,'result-text')), scoped.slice(0,4096).replace('\u00a0',' '));
+  assert.match(await txt(page, 'result-empty'), /confirmed range/);
+  await click(page, '#copy-plain');
+  await status(page, 'copy-status', /Plain text copied/);
+  assert.equal((await nativePaste(destination, '#destination')).plain, scoped.replace('\u00a0', ' '));
+  await focus(page);
+  await simulate(page, 'a\u00a0b '.repeat(10001), null);
+  assert.match(await txt(page, 'metric-findings'), /10000.*partial/);
+  assert(await hidden('review-prose'));
+  await noCleaned();
+  record('R1 invalid numeric ranges, first-window neighbors, exact unreviewed tail and partial refusal', { restoredTailVerifiedByNativePaste: true });
+
+  await simulate(page, 'a\u00a0b', '<p><b>a\u00a0b</b></p>');
+  await status(page,'alignment',/Exact alignment/);
+  assert.equal(await page.evaluate("document.querySelector('#view-formatted').getAttribute('aria-selected')"), 'true');
+  await proposeNumeric(0, 3);
+  assert.equal(await txt(page,'prose-text'), 'a\u00a0b');
+  assert.equal(await txt(page,'prose-range'), 'Original UTF-16 [0, 3)');
+  assert(!await hidden('prose-proposal'));
+  assert(await hidden('group-proposal'));
+  await noCleaned();
+  await page.evaluate("document.getElementById('prose-text').textContent='foreign display'");
+  await until(() => hidden('prose-proposal'), 'changed display revoked');
+  assert.equal(await txt(page,'attestation'), '');
+  await click(page,'#attest');
+  await page.evaluate("document.getElementById('prose-proposal').hidden=true");
+  await until(async () => await txt(page,'prose-text') === '', 'hidden display revoked');
+  await click(page,'#attest');
+  await click(page,'#cancel-prose');
+  assert(await hidden('prose-proposal'));
+  assert.equal(await txt(page,'attestation'), '');
+  await click(page,'#attest');
+  await click(page,'#confirm-prose');
+  await click(page,'#cancel-group');
+  assert(await hidden('group-proposal'));
+  assert.equal(await txt(page,'attestation'), '');
+  await noCleaned();
+  await startGroup();
+  await click(page,'#scan');
+  assert(await hidden('group-proposal'));
+  await noCleaned();
+  record('R1 numeric from Formatted view proposes exact text, rejects hidden/changed proposals and supports cancellation and rescan');
+
+  for (const action of ['restore', 'reset', 'replace', 'offset change', 'profile change']) {
+    await simulate(page, owner, null);
+    await startGroup();
+    if (action === 'replace') await simulate(page, owner, null);
+    else if (action === 'offset change') await setControl(page, 'end', '85');
+    else if (action === 'profile change') await setControl(page, 'profile', 'markdown', 'change');
+    else await click(page, '#' + action);
+    assert(await hidden('group-proposal'), action);
+    assert.equal(await txt(page, 'attestation'), '');
+    await noCleaned();
+  }
+  await simulate(page, distant, null);
+  await setControl(page, 'finding-page', '21');
+  await click(page, '#finding-go');
+  await click(page, '#findings li:last-child summary');
+  await click(page, '#findings li:last-child details button');
+  assert.match(await txt(page,'navigation-status'), /Outside/);
+  await click(page, '#back-to-finding');
+  await proposeNumeric(4100, 4103);
+  assert(await hidden('prose-proposal'));
+  await proposeNumeric(0, 1);
+  assert.equal(await txt(page, 'prose-text'), 'a');
+  await click(page, '#confirm-prose');
+  assert.equal(await txt(page, 'metric-eligible'), '0');
+  assert(await hidden('group-proposal'));
+  await noCleaned();
+  record('R1 stale scope and group revocation, later excerpt refusal, return navigation and missing-neighbor preservation');
+
+  await fixtureCopy(destination, '#fixture-two');
+  const groupRichSource = await nativePaste(page, '#intake');
+  await status(page,'alignment',/Exact alignment/);
+  await startGroup();
+  await click(page, '#apply-group');
+  await until(async () => !(await disabled(page,'copy-rich')), 'group rich result');
+  const beforeGroup = admitHtml(clipboardFragment(groupRichSource.html));
+  await click(page, '#copy-rich');
+  await status(page, 'copy-status', /Reviewed rich result copied/);
+  const groupRichPaste = await nativePaste(destination,'#destination');
+  assert.deepEqual(groupRichPaste.types,['text/plain','text/html']);
+  assert.equal(groupRichPaste.plain, groupRichSource.plain.replace('\u00a0',' '));
+  assert.equal(admitHtml(clipboardFragment(groupRichPaste.html)).exportHtml, beforeGroup.exportHtml.replace('\u00a0',' '));
+  await focus(page);
+  record('R1 native group rich output preserves a citation, supported nested style and link', { rawSource: groupRichSource, rawDestination: groupRichPaste });
+
+  await simulate(page, 'a\u00a0b', '<p>a\u00a0b</p>');
+  await status(page, 'alignment', /Exact alignment/);
+  await startGroup();
+  await page.evaluate("gmC.mode='held'");
+  await click(page, '#apply-group');
+  await status(page, 'result-technical', /Validating/);
+  await click(page, '#restore');
+  await page.evaluate(`gmC.stale({data:${JSON.stringify(admitHtml('<p>a b</p>'))}}); delete gmC.stale`);
+  await noCleaned();
+  await startGroup();
+  await page.evaluate("gmC.mode='reply'; gmC.payload=null");
+  await click(page, '#apply-group');
+  await status(page, 'result-technical', /worker-response-invalid/);
+  await noCleaned();
+  assert.equal(await txt(page, 'result-preview'), '');
+  record('R1 group cancellation during real controller worker validation and malformed worker response fail closed', { simulatedWorkerTimingAndResponse: true });
+
   const offline = await open(app, { offline: true });
   assert.equal(await offline.evaluate('navigator.onLine'), false);
   record('fresh isolated offline native two-flavor round trip', await nativeExample(offline, destination, '#fixture-one',
     { styleProperty: 'fontSize', styleValue: '18px' }));
+  await fixtureCopy(destination, '#fixture-two');
+  const offlineGroupSource = await nativePaste(offline, '#intake');
+  await status(offline, 'alignment', /Exact alignment/);
+  await click(offline, '#review-prose');
+  await click(offline, '#confirm-prose');
+  await click(offline, '#apply-group');
+  await until(async () => !(await disabled(offline, 'copy-rich')), 'offline validated group');
+  await click(offline, '#copy-rich');
+  await status(offline, 'copy-status', /Reviewed rich result copied/);
+  const offlineGroup = await nativePaste(destination, '#destination');
+  assert.deepEqual(offlineGroup.types, ['text/plain', 'text/html']);
+  assert.equal(offlineGroup.plain, offlineGroupSource.plain.replace('\u00a0', ' '));
+  assert.equal(admitHtml(clipboardFragment(offlineGroup.html)).exportHtml,
+    admitHtml(clipboardFragment(offlineGroupSource.html)).exportHtml.replace('\u00a0',' '));
+  record('R1 isolated offline native group rich copy', { received: offlineGroup });
   await simulate(offline, 'a\u00a0b', hostile);
   await status(offline, 'alignment', /unpreserved-provenance/);
   record('ordinary and offline worker lifecycle and resource isolation', {

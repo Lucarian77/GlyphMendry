@@ -1,6 +1,6 @@
 import { character, findingDecision, matchingIndices, pageRange } from './presentation.mjs';
 
-export function mountFindings(byId, selected, active, changed) {
+export function mountFindings(byId, selected, active, changed, navigate) {
   const root = byId('findings');
   const search = byId('finding-search');
   const filter = byId('finding-filter');
@@ -12,6 +12,7 @@ export function mountFindings(byId, selected, active, changed) {
   let page = 1;
   let pages = 1;
   let rows = new WeakMap();
+  let jumps = new WeakMap();
   let visible = new Set();
 
   function selectionStatus() {
@@ -24,6 +25,7 @@ export function mountFindings(byId, selected, active, changed) {
 
   function render() {
     rows = new WeakMap();
+    jumps = new WeakMap();
     visible = new Set();
     const findings = scan?.findings ?? [];
     const total = matches?.length ?? findings.length;
@@ -58,6 +60,8 @@ export function mountFindings(byId, selected, active, changed) {
       const detail = document.createElement('details');
       const summary = document.createElement('summary');
       const explanation = document.createElement('p');
+      const position = document.createElement('span');
+      const show = document.createElement('button');
       input.type = 'checkbox';
       input.disabled = !selectable;
       input.checked = selected.has(finding.id);
@@ -65,11 +69,20 @@ export function mountFindings(byId, selected, active, changed) {
       visible.add(finding.id);
       name.className = 'finding-name';
       name.textContent = data.point + ' ' + data.name;
-      label.append(input, name);
+      position.className = 'finding-position';
+      position.textContent = ' · Line ' + finding.line + ', column ' + finding.columnUtf16;
+      label.append(input, name, position);
       summary.textContent = 'Character details';
+      summary.setAttribute('aria-label','Character details on line ' + finding.line + ', column ' + finding.columnUtf16);
       explanation.textContent = data.reason;
-      detail.append(summary, explanation);
+      show.type = 'button';
+      show.textContent = 'Show in original';
+      show.setAttribute('aria-label', 'Show in original, line ' + finding.line + ', column ' + finding.columnUtf16);
+      jumps.set(show, rowIndex);
+      detail.append(summary, explanation, show);
       const metadata = document.createElement('p');
+      metadata.id = 'finding-position-' + rowIndex;
+      input.setAttribute('aria-describedby', metadata.id);
       metadata.className = 'finding-meta';
       metadata.textContent = 'UTF-16 [' + finding.start + ', ' + finding.end + ') · ' + data.category + ' (' +
         finding.generalCategory + ') · ' + findingDecision(item, scan.result.status);
@@ -111,6 +124,12 @@ export function mountFindings(byId, selected, active, changed) {
     else selected.delete(row.finding.id);
     selectionStatus();
     changed();
+  });
+  root.addEventListener('click', event => {
+    if (!event.isTrusted || !scan || !active(scan) || !root.contains(event.target)) return;
+    const index = jumps.get(event.target);
+    const item = scan.findings[index];
+    if (item) navigate(scan, item.finding, event.target);
   });
   byId('clear-selection').addEventListener('click', event => {
     if (!event.isTrusted || !scan || !active(scan) || !selected.size) return;

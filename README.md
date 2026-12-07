@@ -2,11 +2,11 @@
 
 Inspect. Clean. Preserve.
 
-GlyphMendry is an offline browser application for Unicode inspection and reviewed cleanup of plain and rich text pasted from the clipboard. The Phase 3 workspace is a standalone HTML file. Open `dist/app/index.html` directly in Chrome or Edge after building it.
+GlyphMendry is an offline browser application for Unicode inspection and reviewed cleanup of plain and rich text pasted from the clipboard. Open the standalone `dist/app/index.html` directly in Chrome or Edge after building it.
 
-1. Focus the paste target and paste plain or rich text. Choose **Scan original** to inspect the captured plain text.
-2. To review corrections, choose **Prose**, explicitly confirm the original UTF-16 range, and select individual eligible findings. Search and page through findings without changing your selections.
-3. Apply the selection and compare the original with the validated result. Choose the explicit plain or rich copy action when available. Rich editing requires exact alignment and supported formatting. **Restore original** discards reviewed changes, and **Clear session** removes the captured content from the workspace.
+1. Focus the paste target and paste plain or rich text. Inspection starts automatically. **Inspect text again** under Advanced settings rescans the capture.
+2. Choose **Clean text**, review the exact original range, and confirm that it is ordinary prose. Choose **Apply changes** to approve all eligible corrections in that range. To choose individual corrections, open **Review individual findings** instead. Advanced settings offers profile selection, numeric range review and diagnostics.
+3. Compare **Original text** with **Cleaned text** and use **Copy cleaned text**. The copy controls identify cleaned or unchanged output and its format. Formatted output requires exact alignment and supported formatting. **Restore original** discards reviewed changes. **Clear session** removes the captured content from the workspace.
 
 Appearance supports Light, Dark and System and resets on reload. GlyphMendry does not store text or preferences. The clipboard-only scope excludes document uploads, file import, direct file modification, batch processing and DOCX processing. The [Phase 2C prototype](prototype/phase-2c/README.md) remains available for historical testing.
 

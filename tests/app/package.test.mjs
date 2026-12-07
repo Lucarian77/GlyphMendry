@@ -14,6 +14,11 @@ function elements(node) {
 const getAttr = (node, name) => node.attrs.find(attr => attr.name === name)?.value;
 const tree = elements(parse(html));
 
+test('APP-B05 the packaged tab title decodes exactly as UTF-8', () => {
+  const title = tree.find(node => node.tagName === 'title');
+  assert.equal(title?.childNodes.map(node => node.value).join(''), 'GlyphMendry — Clipboard workspace');
+});
+
 test('APP-B01 packaged inline script and stylesheet match the full restrictive CSP', () => {
   const scripts = tree.filter(node => node.tagName === 'script');
   const styles = tree.filter(node => node.tagName === 'style');
@@ -67,7 +72,7 @@ test('APP-B04 unique IDs, real control labels and status regions in the packaged
     const id = getAttr(control,'id');
     assert(labeled.has(id), id);
   }
-  for (const id of ['capture-status','alignment','scan-status','page-status','selection-status','copy-status','review-feedback']) {
+  for (const id of ['capture-status','format-status','result-empty','page-status','copy-status','review-feedback','write-pending']) {
     assert.equal(getAttr(tree.find(node => getAttr(node,'id') === id),'role'),'status',id);
   }
 });

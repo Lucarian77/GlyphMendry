@@ -14,9 +14,34 @@ function displayBoundary(text, offset) {
   return scalarBoundary(text, offset) && !(text[offset - 1] === '\r' && text[offset] === '\n');
 }
 
-export function reviewRange(text, start, end) {
-  if (!displayBoundary(text, start) || !displayBoundary(text, end) || start >= end || end > excerptLimit) return null;
+export function validReviewBounds(text, start, end) {
+  return displayBoundary(text, start) && displayBoundary(text, end) && start < end && end - start <= excerptLimit;
+}
+
+export function reviewRange(text, start, end, bound = excerptLimit) {
+  if (!validReviewBounds(text, start, end) || end > bound) return null;
   return { start, end, displayed: readableText(text.slice(start, end)) };
+}
+
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+export function adjacentWindow(text, current = null, direction = 1) {
+  if (!text.length || (direction < 0 ? !current?.start : current?.end === text.length)) return null;
+  let start = !current ? 0 : direction < 0 ? Math.max(0, current.start - excerptLimit + 2) : Math.max(0, current.end - 2);
+  if (!displayBoundary(text, start)) start--;
+  let end = Math.min(text.length, start + excerptLimit);
+  if (!displayBoundary(text, end)) end--;
+  if (end < text.length && direction > 0) {
+    const slice = text.slice(start, Math.min(text.length, end + 2));
+    const minimum = Math.max(Math.floor(excerptLimit / 2), (current?.end ?? 0) - start + 1);
+    const lineEnd = Math.max(slice.lastIndexOf('\n', end - start - 1), slice.lastIndexOf('\r', end - start - 1)) + 1;
+    if (lineEnd >= minimum && displayBoundary(text, start + lineEnd)) end = start + lineEnd;
+    else {
+      const boundary = segmenter.segment(slice).containing(end - start)?.index;
+      if (boundary >= minimum && displayBoundary(text, start + boundary)) end = start + boundary;
+    }
+  }
+  return { start, end };
 }
 
 export function originalWindow(text, focus, size = excerptLimit, bound = text.length) {
@@ -68,7 +93,8 @@ export function findingDecision(item, scanStatus) {
     case 'outside-attested-prose': return 'Inspection only · No eligible attested prose at this location';
     case 'adjacency': return 'Inspection only · Requires an ASCII letter on each side';
     case 'eligible': return scanStatus === 'complete'
-      ? 'Inspection only · Exact rich text-node context unavailable'
+      ? item.witnessed === false ? 'Inspection only · No single confirmed range contains both neighbors'
+        : 'Inspection only · Exact rich text-node context unavailable'
       : 'Inspection only · The scan is incomplete';
     default: return 'Inspection only · No correction in the catalogue';
   }

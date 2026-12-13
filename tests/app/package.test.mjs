@@ -36,12 +36,13 @@ test('APP-B01 packaged inline script and stylesheet match the full restrictive C
   ].sort());
 });
 
-test('APP-B02 the embedded authored worker matches the reviewed Phase 2C worker exactly', () => {
+test('APP-B02 the professional authored worker matches its pin and the historical worker retains its pin', () => {
   const workerSource = page => JSON.parse(page.match(/glyphmendryApp\.setup\(("(?:\\.|[^"\\])*")\)/)[1]);
   const historical = readFileSync(new URL('../../dist/phase-2c/index.html', import.meta.url), 'utf8');
   const actual = workerSource(html);
-  assert.equal(hash(actual, 'hex'), 'c64d6eb3e9b5d2974689c572e444238501dde760d82737873853617ee3ab2123');
-  assert.equal(actual, workerSource(historical));
+  assert.equal(hash(workerSource(historical), 'hex'), 'c64d6eb3e9b5d2974689c572e444238501dde760d82737873853617ee3ab2123');
+  assert.equal(hash(actual, 'hex'), '413e95987bfda83779900985416cd5ce07101c6adda399809939a46499c5d698');
+  assert.match(actual, /glyphmendry-professional-css-r2/);
 });
 
 test('APP-B03 no resource URLs or document-ingress surface in the release page', () => {
@@ -75,4 +76,8 @@ test('APP-B04 unique IDs, real control labels and status regions in the packaged
   for (const id of ['capture-status','format-status','result-empty','page-status','copy-status','review-feedback','write-pending']) {
     assert.equal(getAttr(tree.find(node => getAttr(node,'id') === id),'role'),'status',id);
   }
+  const heading = tree.find(node => getAttr(node,'id') === 'result-title');
+  assert.equal(heading?.tagName,'h2');
+  assert.equal(heading.childNodes.map(node => node.value).join(''),'Output text');
+  assert(tree.some(node => node.tagName === 'section' && getAttr(node,'aria-labelledby') === 'result-title'));
 });

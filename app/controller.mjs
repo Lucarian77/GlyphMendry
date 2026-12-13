@@ -1,11 +1,13 @@
 import { htmlInputRefusal } from '../prototype/phase-2b/policy.mjs';
-import { verifiedPreview } from '../prototype/phase-2b/detached.mjs';
+import { verifiedPreview } from './rich-policy/detached.mjs';
 import { clipboardFragment } from '../prototype/phase-2c/alignment.mjs';
-import { createSession, makeCapture } from '../prototype/phase-2c/session.mjs';
-import { transform, verifyReparse } from '../prototype/phase-2c/transform.mjs';
-import { createWorkerClient } from '../prototype/phase-2c/worker-client.mjs';
+import { makeCapture } from '../prototype/phase-2c/session.mjs';
+import { createSession } from './rich-policy/session.mjs';
+import { transform } from './rich-policy/transform.mjs';
+import { createWorkerClient } from './rich-policy/worker-client.mjs';
 import { character, excerpt, pageRange, readableText } from './presentation.mjs';
 import { mountTheme } from './theme.mjs';
+import { createRichAlignment, unchangedRichDraft, verifyRichOutput } from './rich-output.mjs';
 import { cleanupScope, createWholeCleanup, exactCleanedText } from './whole-cleanup.mjs';
 
 const visible = element => !element.closest('[aria-hidden="true"],[inert]') &&
@@ -21,13 +23,18 @@ function characterCount(text) {
 export function setup(workerBytes) {
   const $ = id => document.getElementById(id);
   const session = createSession();
-  const review = createWholeCleanup(session);
+  const alignmentFor = createRichAlignment();
+  const review = createWholeCleanup(session, alignmentFor);
   const worker = createWorkerClient(workerBytes);
   const scope = $('cleanup-scope');
   const copy = $('copy-output');
   let clean = $('clean');
   let view = null;
   let result = null;
+  let unchanged = null;
+  let checkingUnchanged = false;
+  let unchangedFailed = false;
+  let restored = false;
   let originalPlain = null;
   let originalFormatted = false;
   let comparison = 'plain';
@@ -53,8 +60,12 @@ export function setup(workerBytes) {
     $('comparison').setAttribute('aria-labelledby', 'view-' + comparison);
     $('original-plain').hidden = comparison !== 'plain' || session.current()?.capture.plain == null;
     $('original-format').hidden = comparison !== 'formatted' || !originalFormatted;
-    $('result-plain').hidden = comparison !== 'plain' || !result;
-    $('result-format').hidden = comparison !== 'formatted' || result?.html == null;
+    const preview = previewOutput();
+    $('result-plain').hidden = !preview || (comparison !== 'plain' && preview.html !== null);
+    $('result-format').hidden = comparison !== 'formatted' || preview?.html == null;
+    const count = result?.transaction.plan.edits.length;
+    $('result-caption').textContent = result ? count + (count === 1 ? ' correction' : ' corrections') :
+      preview ? comparison === 'formatted' && preview.html === null ? 'Unchanged text — Plain-text output only' : 'Unchanged' : '';
     const empty = $('original-empty');
     empty.hidden = !$('original-plain').hidden || !$('original-format').hidden;
     empty.textContent = session.current() ? 'This paste has no plain text preview.' : 'Pasted text will appear here.';
@@ -114,7 +125,7 @@ export function setup(workerBytes) {
 
   function renderText() {
     renderExcerpt('original', session.current()?.capture.plain ?? null);
-    renderExcerpt('result', result?.plain ?? null);
+    renderExcerpt('result', previewOutput()?.plain ?? null);
   }
 
   function renderFindings() {
@@ -165,20 +176,29 @@ export function setup(workerBytes) {
   }
 
   function output() {
-    if (importing || applying) return null;
+    if (importing || applying || checkingUnchanged) return null;
     if (result) return { plain: result.plain, html: result.html, identity: result };
+    if (unchanged) return { plain: unchanged.plain, html: unchanged.html, identity: unchanged };
     if (!originalPlain) return null;
     return { plain: originalPlain, html: null, identity: session.current() };
+  }
+
+  function previewOutput() {
+    if (result || unchanged) return output();
+    if (view?.result.status !== 'complete') return null;
+    return (!view.eligibleCount || restored || failed || unchangedFailed) ? output() : null;
   }
 
   function outputState() {
     if (importing) return 'Checking pasted formatting…';
     if (applying) return 'Checking the cleaned text…';
+    if (checkingUnchanged) return 'Verifying unchanged formatting…';
     if (result) return 'Cleanup complete. Copy includes the full result.';
     if (failed) return 'Cleanup could not be verified. The original text is unchanged.';
     if (!session.current()) return 'Paste text to begin.';
     if (!originalPlain) return 'This paste has no usable plain text.';
     if (view?.result.status !== 'complete') return 'Inspection reached its limit. All text was left unchanged.';
+    if (unchangedFailed) return 'Formatting could not be verified. The original plain text is unchanged.';
     if (!view.result.findings.length) return 'No targeted Unicode characters detected. No changes required.';
     if (view.blocked) return 'Cleanup reached its context limit. All text was left unchanged.';
     if (!view.eligibleCount) return 'No supported changes are available. Detected characters were left unchanged.';
@@ -187,21 +207,23 @@ export function setup(workerBytes) {
 
   function update() {
     const revision = session.current();
-    const canClean = !!view?.eligibleCount && !result && !importing && !applying && !failed;
+    const canClean = !!view?.eligibleCount && !result && !importing && !applying && !checkingUnchanged && !failed;
     clean.disabled = !canClean || pendingWrite;
-    clean.hidden = !!result || applying;
+    clean.hidden = !!result || applying || (!!view && !view.eligibleCount);
+    scope.hidden = !canClean;
     $('cancel-clean').hidden = !applying;
     $('reset').disabled = !revision && $('capture-status').textContent === 'Ready for clipboard text.';
     $('restore').disabled = !revision || importing;
     const current = output();
-    const refusedRich = !result && revision?.capture.html != null && revision.alignment?.status !== 'aligned';
+    const plainFallback = !!current && current.html === null && revision?.capture.html != null;
+    const refusedRich = plainFallback && (unchangedFailed || failed || view?.alignment?.status !== 'aligned');
     copy.hidden = !current;
     copy.disabled = pendingWrite || !current;
     copy.classList.toggle('primary', !!result || !canClean);
     const copyLabel = result ? 'Copy cleaned text' : refusedRich ? 'Copy original as plain text' : 'Copy unchanged text';
     if (copy.textContent !== copyLabel) copy.textContent = copyLabel;
     $('copy-format').textContent = !current ? '' : current.html !== null ? 'Formatted text' :
-      refusedRich ? 'Plain text only. Formatting will be omitted.' : 'Plain text';
+      plainFallback ? 'Plain text only. Formatting will be omitted.' : 'Plain text';
     $('write-pending').hidden = !pendingWrite;
     $('fallback').hidden = !current || fallbackFor !== current.identity;
     $('select-manual').disabled = pendingWrite || $('fallback').hidden;
@@ -211,7 +233,6 @@ export function setup(workerBytes) {
     $('metric-findings').textContent = detected === undefined ? '—' : detected + lowerBound;
     $('metric-corrected').textContent = detected === undefined ? '—' : corrected;
     $('metric-preserved').textContent = detected === undefined ? '—' : (detected - corrected) + lowerBound;
-    $('result-caption').textContent = result ? corrected + (corrected === 1 ? ' correction' : ' corrections') : '';
     const status = outputState() + (result && comparison === 'formatted' && result.html === null
       ? ' Choose Plain text to view the result.' : '');
     if ($('result-empty').textContent !== status) $('result-empty').textContent = status;
@@ -228,8 +249,12 @@ export function setup(workerBytes) {
 
   function revokeResult() {
     epoch++;
-    if (applying) worker.cancel();
+    if (applying || checkingUnchanged) worker.cancel();
     applying = false;
+    checkingUnchanged = false;
+    unchangedFailed = false;
+    unchanged = null;
+    restored = false;
     failed = false;
     result = null;
     review.cancelPlan();
@@ -242,9 +267,13 @@ export function setup(workerBytes) {
     renderFindings();
   }
 
-  function setView(revision) {
+  function setView(revision, fromRestore = false) {
     view = review.inspect(revision);
+    restored = fromRestore;
     const snapshot = view;
+    if (snapshot?.alignment?.status === 'aligned' && (snapshot.blocked || snapshot.result.status !== 'complete')) {
+      formatStatus('Formatted preview available. Formatted copy is unavailable for this capture.', true);
+    }
     const button = clean.cloneNode(false);
     button.textContent = 'Clean text';
     clean.replaceWith(button);
@@ -252,11 +281,49 @@ export function setup(workerBytes) {
     clean.addEventListener('click', event => {
       if (!event.isTrusted || !document.hasFocus() || navigator.userActivation?.isActive === false ||
           button !== clean || button.disabled || button.textContent !== 'Clean text' || !visible(button) ||
-          !visible(scope) || scope.textContent !== cleanupScope || !snapshot || snapshot !== view || applying || result) return;
+          !visible(scope) || scope.textContent !== cleanupScope || !snapshot || snapshot !== view || applying || checkingUnchanged || result) return;
       void cleanText(snapshot);
     });
+    if (snapshot && (!snapshot.eligibleCount || fromRestore)) void prepareUnchanged(snapshot);
+    renderText();
     renderFindings();
     update();
+  }
+
+  async function validatedRichPreview(draft, alignment, current) {
+    const reply = await worker.request(draft.html);
+    if (!current()) return null;
+    if (reply.error || !verifyRichOutput(draft, alignment, reply.response)) throw new Error('Reparse refused');
+    const fragment = verifiedPreview(window, reply.response.nodes);
+    if (!fragment) throw new Error('Preview refused');
+    return fragment;
+  }
+
+  async function prepareUnchanged(snapshot) {
+    const token = epoch;
+    const current = () => token === epoch && snapshot === view && session.current() === snapshot.revision;
+    try {
+      const draft = unchangedRichDraft(snapshot);
+      if (!draft) return;
+      checkingUnchanged = true;
+      const fragment = await validatedRichPreview(draft, snapshot.alignment, current);
+      if (!current()) return;
+      $('result-preview').replaceChildren(fragment);
+      $('result-format-note').textContent = 'Unchanged formatted output.';
+      unchanged = Object.freeze({ plain: draft.plain, html: draft.html, view: snapshot });
+      formatStatus('Original formatting verified for copy.');
+    } catch {
+      if (current()) {
+        unchangedFailed = true;
+        formatStatus('Formatted output is unavailable. The formatting could not be verified.', true);
+      }
+    } finally {
+      if (current() && (checkingUnchanged || unchangedFailed)) {
+        checkingUnchanged = false;
+        renderText();
+        update();
+      }
+    }
   }
 
   function resetPresentation(revision) {
@@ -288,9 +355,10 @@ export function setup(workerBytes) {
       formatStatus('Formatted cleanup is unavailable. The pasted formatting could not be safely read.', true);
       return;
     }
-    const aligned = revision.alignment.status === 'aligned';
+    const alignment = alignmentFor(revision);
+    const aligned = alignment.status === 'aligned';
     formatStatus(aligned ? 'Formatting is available for supported cleanup.' :
-      revision.alignment.reason === 'flavor-mismatch' || revision.alignment.reason === 'invalid-plain-flavor'
+      alignment.reason === 'flavor-mismatch' || alignment.reason === 'invalid-plain-flavor'
         ? 'Formatted cleanup is unavailable. The pasted text and formatting could not be matched.'
         : 'Formatted cleanup is unavailable. Some formatting could not be preserved safely.', !aligned);
     $('original-format-note').textContent = aligned ? '' : 'Limited preview. Some source details may be missing.';
@@ -299,12 +367,12 @@ export function setup(workerBytes) {
     if (!comparisonChosen) comparison = 'formatted';
   }
 
-  async function inspect(revision) {
+  async function inspect(revision, fromRestore = false) {
     const html = revision.capture.html;
-    if (html === null) { setView(revision); return; }
+    if (html === null) { setView(revision, fromRestore); return; }
     if (!html || htmlInputRefusal(html)) {
       formatStatus('Formatted cleanup is unavailable. The formatting is empty or exceeds a safe input limit.', true);
-      setView(revision);
+      setView(revision, fromRestore);
       return;
     }
     importing = true;
@@ -319,7 +387,7 @@ export function setup(workerBytes) {
         const fragment = accepted.admission.status === 'admitted' ? verifiedPreview(window, accepted.admission.nodes) : null;
         if (accepted.admission.status === 'admitted' && !fragment) throw new Error('Secondary validation');
         importedPreview(accepted, fragment);
-        setView(accepted);
+        setView(accepted, fromRestore);
         return;
       } catch {
         session.replace(revision.capture);
@@ -328,7 +396,7 @@ export function setup(workerBytes) {
       }
     }
     formatStatus('Formatted cleanup is unavailable. The formatting could not be verified.', true);
-    setView(session.current());
+    setView(session.current(), fromRestore);
   }
 
   function reset() {
@@ -388,12 +456,12 @@ export function setup(workerBytes) {
         const fragment = revision.admission.status === 'admitted' ? verifiedPreview(window, revision.admission.nodes) : null;
         if (revision.admission.status === 'admitted' && !fragment) throw new Error('Secondary validation');
         importedPreview(revision, fragment);
-        setView(revision);
+        setView(revision, true);
       } catch {
         formatStatus('Formatted cleanup is unavailable. The formatting could not be verified.', true);
-        setView(session.replace(revision.capture));
+        setView(session.replace(revision.capture), true);
       }
-    } else void inspect(revision);
+    } else void inspect(revision, true);
     $('original-title').focus({ preventScroll: true });
     $('review-feedback').textContent = 'Original restored.';
   });
@@ -422,18 +490,13 @@ export function setup(workerBytes) {
       const draft = proposed.draft;
       let fragment = null;
       if (draft.html !== null) {
-        const reply = await worker.request(draft.html);
-        if (epoch !== token) return;
-        if (!review.current(transaction) || reply.error || !verifyReparse(draft, reply.response)) throw new Error('Reparse refused');
-        fragment = verifiedPreview(window, reply.response.nodes);
-        if (!fragment) throw new Error('Preview refused');
+        fragment = await validatedRichPreview(draft, transaction.view.alignment, () => epoch === token && review.current(transaction));
       }
       if (epoch !== token) return;
       if (!review.current(transaction)) throw new Error('Stale result');
       if (fragment) $('result-preview').replaceChildren(fragment);
       $('result-format-note').textContent = fragment ? 'Copy includes the full validated formatted result.' : '';
       result = Object.freeze({ plain: draft.plain, html: draft.html, transaction });
-      renderText();
       renderFindings();
     } catch {
       if (epoch === token) {
@@ -445,6 +508,7 @@ export function setup(workerBytes) {
     } finally {
       if (epoch === token) {
         applying = false;
+        renderText();
         update();
         if (result && (document.activeElement === clean || document.activeElement === document.body)) copy.focus({ preventScroll: true });
         else if (failed && (document.activeElement === clean || document.activeElement === document.body)) $('result-empty').focus({ preventScroll: true });
@@ -454,7 +518,9 @@ export function setup(workerBytes) {
 
   function activeOutput() {
     const current = output();
-    return current && (!result || review.current(result.transaction)) ? current : null;
+    if (result && !review.current(result.transaction)) return null;
+    if (unchanged && (unchanged.view !== view || unchanged.view.revision !== session.current())) return null;
+    return current;
   }
 
   function copyFailure(current, message) {
@@ -492,7 +558,9 @@ export function setup(workerBytes) {
         'text/html': new Blob([current.html], { type: 'text/html' }),
       })]);
       else await clipboard.writeText(current.plain);
-      if (token === epoch) $('copy-status').textContent = rich ? 'Cleaned formatted text copied.' : 'Plain text copied.';
+      if (token === epoch) $('copy-status').textContent = rich
+        ? current.identity === result ? 'Cleaned formatted text copied.' : 'Unchanged formatted text copied.'
+        : current.identity === result ? 'Plain text copied after cleanup.' : 'Plain text copied unchanged.';
     } catch (error) {
       if (token === epoch) copyFailure(current, error?.name === 'NotAllowedError' ? 'Copy denied by the browser.' : 'Clipboard write failed.');
     } finally {

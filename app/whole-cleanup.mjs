@@ -47,7 +47,7 @@ function technicalLines() {
 
 const refusal = reason => Object.freeze({ ok: false, reason });
 
-export function createWholeCleanup(session) {
+export function createWholeCleanup(session, alignmentFor = revision => revision.alignment) {
   let inspection = null;
   let transaction = null;
 
@@ -77,7 +77,8 @@ export function createWholeCleanup(session) {
       discard();
       if (!revision || session.current() !== revision || revision.capture.plain === null) return null;
       const { plain, html } = revision.capture;
-      const alignment = revision.alignment?.status === 'aligned' ? revision.alignment : null;
+      const candidateAlignment = alignmentFor(revision);
+      const alignment = candidateAlignment?.status === 'aligned' ? candidateAlignment : null;
       const protectedSpans = protection(plain, alignment, technicalLines());
       const eligibleCapture = plain.length > 0 && plain.isWellFormed() && (html === null || alignment !== null);
       const captureBound = plain.length + (html?.length ?? 0) <= captureLimit;

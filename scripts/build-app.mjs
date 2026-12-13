@@ -32,9 +32,13 @@ function packagePage(template, script, style, extra) {
   return page;
 }
 
-const worker = bundle('prototype/phase-2b/worker.mjs');
-if (hash(worker).digest('hex') !== 'c64d6eb3e9b5d2974689c572e444238501dde760d82737873853617ee3ab2123') {
+const historicalWorker = bundle('prototype/phase-2b/worker.mjs');
+if (hash(historicalWorker).digest('hex') !== 'c64d6eb3e9b5d2974689c572e444238501dde760d82737873853617ee3ab2123') {
   throw new Error('Authored worker differs from the reviewed baseline');
+}
+const worker = bundle('app/rich-policy/worker.mjs');
+if (hash(worker).digest('hex') !== '413e95987bfda83779900985416cd5ce07101c6adda399809939a46499c5d698') {
+  throw new Error('Authored professional worker differs from its pinned source');
 }
 const app = bundle('app/controller.mjs', ['--global-name=glyphmendryApp']);
 const script = `(() => {\n${app}\nglyphmendryApp.setup(${JSON.stringify(worker).replaceAll('<', '\\u003c')});\n})();`;
@@ -55,4 +59,5 @@ for (const [name, content] of [['index.html', html], ['THIRD_PARTY_NOTICES.txt',
   writeFileSync(new URL(name, output), content);
   console.log(`${name} sha256 ${hash(content).digest('hex')}`);
 }
-console.log(`worker sha256 ${hash(worker).digest('hex')}`);
+console.log(`historical worker sha256 ${hash(historicalWorker).digest('hex')}`);
+console.log(`professional worker sha256 ${hash(worker).digest('hex')}`);

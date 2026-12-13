@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { admitHtml } from '../prototype/phase-2b/admission.mjs';
-import { clipboardFragment } from '../prototype/phase-2c/alignment.mjs';
+import { admitHtml } from '../app/rich-policy/admission.mjs';
+import { policyIdentity } from '../app/rich-policy/styles.mjs';
+const workerReply = result => ({ policy: policyIdentity, result });
+import { align, clipboardFragment } from '../prototype/phase-2c/alignment.mjs';
 import { longPlain, longRich } from '../tests/fixtures/phase4a-r2.mjs';
+import { mixedFormatting, nestedList, unchangedProtected } from '../tests/fixtures/phase4a-r3.mjs';
 import { startBrowser } from './phase2a-local-browser.mjs';
 
 const channels = {
@@ -70,8 +73,14 @@ function instrument() {
       this.handler = value;
       if (this.native) this.native.onmessage = value && this.mode === 'native-held' ? event => {
         if (Array.isArray(event.data)) gm.workerDenial = event.data;
-        else if (event.data?.status === 'admitted') gm.workerReady = true;
-      } : value;
+        else if (event.data?.result?.status === 'admitted') gm.workerReady = true;
+      } : value && (event => {
+        if (gm.afterAdmission) {
+          gm.mode = gm.afterAdmission;
+          gm.afterAdmission = null;
+        }
+        value(event);
+      });
     }
     set onerror(value) {
       this.error = value;
@@ -232,9 +241,16 @@ async function cleanText(page) {
 }
 
 async function noCleaned(page) {
-  assert.equal(await txt(page, 'result-readable'), '');
-  assert.equal(await txt(page, 'result-preview'), '');
   assert.notEqual(await txt(page, 'copy-output'), 'Copy cleaned text');
+  assert(!Number(await txt(page, 'metric-corrected')));
+  if (await txt(page,'result-readable') || await txt(page,'result-preview')) {
+    const plainOnlyInFormattedView = await page.evaluate(`
+      document.getElementById('view-formatted').getAttribute('aria-selected') === 'true' &&
+      !document.getElementById('result-plain').hidden
+    `);
+    assert.equal(await txt(page,'result-caption'),
+      plainOnlyInFormattedView ? 'Unchanged text — Plain-text output only' : 'Unchanged');
+  }
 }
 
 async function receive(page, target, expected, types) {
@@ -433,11 +449,99 @@ try {
 
   await seed(destination,'Synthetic notes.','<p><b>Synthetic notes.</b></p>');
   await nativePaste(page,'#intake');
-  await status(page,'format-status',/Formatting is available/);
+  await status(page,'format-status',/Original formatting verified for copy/);
   assert(await disabled(page,'clean'));
   assert.equal(await txt(page,'copy-output'),'Copy unchanged text');
-  await receive(page,destination,'Synthetic notes.',['text/plain']);
-  record('UX supported rich input with no findings has explicit unchanged plain output');
+  const unchangedZero = await receive(page,destination,'Synthetic notes.',['text/plain','text/html']);
+  assert.equal(admitHtml(clipboardFragment(unchangedZero.html)).exportHtml,'<p><b>Synthetic notes.</b></p>');
+  assert.equal(await txt(page,'result-caption'),'Unchanged');
+  await shot(page,'unchanged-formatted');
+  record('R3 supported rich input with no findings has separately validated unchanged dual output',{rawDestination:unchangedZero});
+
+  async function richCase(id, input, expectedPlain, expectedHtml, edits) {
+    await seed(destination,input.plain,input.html);
+    const source = await nativePaste(page,'#intake');
+    assert.deepEqual(source.types,['text/plain','text/html']);
+    assert.equal(source.plain,input.plain);
+    if (edits) {
+      await status(page,'format-status',/Formatting is available for supported cleanup/);
+      await cleanText(page);
+    } else {
+      await status(page,'format-status',/Original formatting verified for copy/);
+      assert.equal(await txt(page,'copy-output'),'Copy unchanged text');
+      assert.equal(await txt(page,'result-caption'),'Unchanged');
+      assert(await disabled(page,'clean'));
+    }
+    assert.equal(await txt(page,'metric-corrected'),String(edits));
+    const dest = await receive(page,destination,expectedPlain,['text/plain','text/html']);
+    const admittedSource = admitHtml(clipboardFragment(source.html));
+    const admittedDest = admitHtml(clipboardFragment(dest.html));
+    assert.deepEqual(admittedDest.issues,admittedSource.issues);
+    assert.equal(admittedDest.discardedTextUnits,0);
+    assert.equal(admittedSource.discardedTextUnits,0);
+    assert.equal(admittedDest.exportWithheld,null);
+    assert.equal(admittedSource.exportWithheld,null);
+    assert.equal(admittedDest.exportHtml,expectedHtml);
+    assert.deepEqual(admittedDest.nodes,admitHtml(expectedHtml).nodes);
+    save(id+'-pairs.json',JSON.stringify({source,destination:dest,admittedSource,admittedDest},null,2)+'\n');
+    record('R3 exact native formatted round trip '+id,{units:dest.plain.length,edits,transport:'trusted synthetic ClipboardItem then native paste'});
+    return source;
+  }
+
+  await richCase('protected-unchanged',unchangedProtected,unchangedProtected.plain,unchangedProtected.html,0);
+  const equivalentSource = await richCase('css-separators-changed',mixedFormatting,mixedFormatting.plain.replaceAll('\u00a0',' '),mixedFormatting.canonical.replaceAll('\u00a0',' '),2);
+  assert.equal(align(equivalentSource,admitHtml(clipboardFragment(equivalentSource.html))).reason,'unverified-source-equivalence');
+  await shot(page,'changed-formatted');
+  await click(page,'#restore');
+  await status(page,'format-status',/Original formatting verified for copy/);
+  const restoredCapture = await receive(page,destination,mixedFormatting.plain,['text/plain','text/html']);
+  assert.equal(admitHtml(clipboardFragment(restoredCapture.html)).exportHtml,mixedFormatting.canonical);
+  assert.equal(await txt(page,'result-caption'),'Unchanged');
+  assert.equal(await txt(page,'metric-corrected'),'0');
+  record('R3 restore revalidates original formatted output without retaining edits');
+
+  const cssUnchanged = {plain:'Styled notes.',html:'<p style="color :blue ; background-color :yellow;">Styled notes.</p>'};
+  await richCase('css-separators-unchanged',cssUnchanged,cssUnchanged.plain,'<p style="color: blue; background-color: yellow">Styled notes.</p>',0);
+  await richCase('marker-free-nested-changed',nestedList,nestedList.resultPlain,nestedList.resultHtml,3);
+  await richCase('marker-free-nested-unchanged',{plain:nestedList.resultPlain,html:nestedList.resultHtml},nestedList.resultPlain,nestedList.resultHtml,0);
+
+  const browserStyles = 'display: inline !important; float: none; word-spacing: 0px; text-decoration-color: initial';
+  const browserStyled = {
+    plain: 'Read a\u00a0b and c\u00a0d.',
+    html: `<p><span style="${browserStyles};">Read a\u00a0b and <cite>c\u00a0d.</cite></span></p>`,
+  };
+  const cleanedBrowserStyled = browserStyled.html.replace('a\u00a0b','a b').replace('initial;','initial');
+  await richCase('r3-r1-browser-css-cleaned',browserStyled,browserStyled.plain.replace('a\u00a0b','a b'),cleanedBrowserStyled,1);
+  assert(await page.evaluate(`(() => {
+    const span = document.querySelector('#result-preview span');
+    return span.style.getPropertyValue('display') === 'inline' &&
+      span.style.getPropertyPriority('display') === 'important' &&
+      span.style.getPropertyValue('float') === 'none' &&
+      span.style.getPropertyValue('word-spacing') === '0px' &&
+      span.style.getPropertyValue('text-decoration-color') === 'initial' &&
+      span.querySelector('cite').textContent === 'c\u00a0d.';
+  })()`));
+  await shot(page,'r3-r1-cleaned-typed-css');
+
+  for (const style of ['display: none !important','float: left','text-transform: uppercase',
+    'word-spacing: 1px','color: blue !important','background-image: url(https://fixture.invalid/)']) {
+    await simulate(page,'Read synthetic attribution.',`<span style="${style}">Read <cite>synthetic attribution</cite>.</span>`);
+    await status(page,'format-status',/Formatted cleanup is unavailable/);
+    assert.equal(await txt(page,'result-caption'),'Unchanged text — Plain-text output only');
+    assert.equal(await txt(page,'copy-output'),'Copy original as plain text');
+    assert.equal(await txt(page,'copy-format'),'Plain text only. Formatting will be omitted.');
+    assert.equal(await txt(page,'metric-corrected'),'0');
+  }
+  await receive(page,destination,'Read synthetic attribution.',['text/plain']);
+  await shot(page,'r3-r1-hostile-style-plain-fallback');
+  record('R3-R1 bounded CSS, concealment, resource and priority refusals preserve exact explicit plain fallback');
+
+  await simulate(page,'• Entry','<ul><li>Entry</li></ul>');
+  await status(page,'format-status',/could not be matched/);
+  await noCleaned(page);
+  assert.equal(await txt(page,'copy-output'),'Copy original as plain text');
+  await receive(page,destination,'• Entry',['text/plain']);
+  record('R3 marker-bearing mismatch remains an explicit native plain-only fallback');
 
   await seed(destination,longRich.plain,longRich.html);
   const offline = await open(app,{offline:true});
@@ -462,6 +566,22 @@ try {
   save('rich-source.json',JSON.stringify(nativeRich,null,2)+'\n');
   save('rich-receiver.json',JSON.stringify(richReceived,null,2)+'\n');
   record('UX offline native long rich exact dual flavors, provenance, independent reparse and preview-independent bytes');
+
+  await seed(destination,unchangedProtected.plain,unchangedProtected.html);
+  const offlineOriginal = await nativePaste(offline,'#intake');
+  await status(offline,'format-status',/Original formatting verified for copy/);
+  const offlineUnchanged = await receive(offline,destination,unchangedProtected.plain,['text/plain','text/html']);
+  assert.equal(admitHtml(clipboardFragment(offlineUnchanged.html)).exportHtml,unchangedProtected.html);
+  save('offline-unchanged-pairs.json',JSON.stringify({source:offlineOriginal,destination:offlineUnchanged},null,2)+'\n');
+  await seed(destination,'a\u00a0b');
+  const offlinePlain = await nativePaste(offline,'#intake');
+  assert.deepEqual(offlinePlain.types,['text/plain']);
+  await cleanText(offline);
+  await receive(offline,destination,'a b',['text/plain']);
+  await click(offline,'#reset');
+  assert.equal((await nativePaste(offline,'#intake')).plain,'a b');
+  await receive(offline,destination,'a b',['text/plain']);
+  record('R3 offline native unchanged formatted, cleaned plain and unchanged plain copy');
 
   await focus(page);
   await simulate(page,'a\u00a0b','<p><b>a\u00a0b</b></p>');
@@ -516,9 +636,10 @@ try {
   const source = '<p>a\u00a0b</p>';
   await simulate(page,'a\u00a0b',source,'held');
   await click(page,'#reset');
-  await page.evaluate(`gmC.stale({data:${JSON.stringify(admitHtml(source))}});delete gmC.stale`);
+  await page.evaluate(`gmC.stale({data:${JSON.stringify(workerReply(admitHtml(source)))}});delete gmC.stale`);
   assert.equal(await txt(page,'original-preview'),'');
-  for (const [mode,payload] of [['reply',null],['reply',{...admitHtml(source),issues:null}],['error',null]]) {
+  for (const [mode,payload] of [['reply',null],['reply',workerReply({...admitHtml(source),issues:null})],
+    ['reply',admitHtml(source)],['reply',{policy:'foreign-policy',result:admitHtml(source)}],['error',null]]) {
     await simulate(page,'a\u00a0b',source,mode,payload);
     await status(page,'format-status',/unavailable/);
     assert.equal(await txt(page,'original-preview'),'');
@@ -532,11 +653,12 @@ try {
     await page.evaluate("gmC.mode='held'");
     await click(page,'#clean');
     assert(await hidden(page,'copy-output'));
+    await page.evaluate("gmC.oldTransform=gmC.stale;gmC.mode='native'");
     if (action==='identical') {
       await simulate(page,'a\u00a0b',source);
       await status(page,'format-status',/Formatting is available/);
     } else await click(page,'#'+action);
-    await page.evaluate(`gmC.stale({data:${JSON.stringify(admitHtml('<p>a b</p>'))}}); delete gmC.stale`);
+    await page.evaluate(`gmC.oldTransform({data:${JSON.stringify(workerReply(admitHtml('<p>a b</p>')))}}); delete gmC.oldTransform;delete gmC.stale`);
     await noCleaned(page);
   }
   record('UX cancel, restore, reset and identical replacement revoke held transformed HTML',{simulatedTiming:true});
@@ -545,13 +667,58 @@ try {
     await simulate(page,'a\u00a0b',source);
     await status(page,'format-status',/Formatting is available/);
     if (kind==='secondary') await page.evaluate("gmC.equal=Node.prototype.isEqualNode;Node.prototype.isEqualNode=()=>false");
-    else await page.evaluate(`gmC.mode='reply';gmC.payload=${JSON.stringify(kind==='foreign'?admitHtml('<em>a b</em>'):null)}`);
+    else await page.evaluate(`gmC.mode='reply';gmC.payload=${JSON.stringify(kind==='foreign'?workerReply(admitHtml('<em>a b</em>')):null)}`);
     await click(page,'#clean');
     await status(page,'result-empty',/could not be verified/);
     if (kind==='secondary') await page.evaluate("Node.prototype.isEqualNode=gmC.equal;delete gmC.equal");
     await noCleaned(page);
   }
   record('UX foreign or malformed transformation and secondary verification failure withhold cleaned output',{simulatedResponses:true});
+
+  const unchangedMarkup = '<p><b>Ordinary notes.</b></p>';
+  for (const action of ['restore','reset','identical']) {
+    await page.evaluate("gmC.afterAdmission='held'");
+    await simulate(page,'Ordinary notes.',unchangedMarkup);
+    await status(page,'result-empty',/Verifying unchanged formatting/);
+    assert(await hidden(page,'copy-output'));
+    await page.evaluate("gmC.oldUnchanged=gmC.stale;gmC.mode='native'");
+    if (action==='identical') await simulate(page,'Ordinary notes.',unchangedMarkup);
+    else await click(page,'#'+action);
+    await page.evaluate(`gmC.oldUnchanged({data:${JSON.stringify(workerReply(admitHtml('<p>Foreign verified-looking response</p>')))}});delete gmC.oldUnchanged;delete gmC.stale`);
+    if (action==='reset') assert(await hidden(page,'copy-output'));
+    else {
+      await status(page,'format-status',/Original formatting verified/);
+      assert.equal(await txt(page,'result-preview'),'Ordinary notes.');
+    }
+  }
+  for (const payload of [null,workerReply(admitHtml('<p>Foreign model</p>'))]) {
+    await page.evaluate("gmC.afterAdmission='reply'");
+    await simulate(page,'Ordinary notes.',unchangedMarkup,'native',payload);
+    await status(page,'format-status',/Formatted output is unavailable/);
+    assert.equal(await txt(page,'copy-output'),'Copy original as plain text');
+    assert.equal(await txt(page,'result-preview'),'');
+    assert.equal(await txt(page,'result-readable'),'Ordinary notes.');
+  }
+  record('R3 stale, malformed and foreign unchanged validation cannot publish formatted output',{simulatedResponses:true});
+
+  await simulate(page,'Ordinary notes.',unchangedMarkup);
+  await status(page,'format-status',/Original formatting verified/);
+  await page.evaluate(`(() => {
+    gmC.r3Writes=0;gmC.r3Plain=0;
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write(){gmC.r3Writes++;return new Promise(resolve=>gmC.r3Settle=resolve);},writeText(){gmC.r3Plain++;}}});
+  })()`);
+  await click(page,'#copy-output');
+  await simulate(page,'Ordinary notes.',unchangedMarkup);
+  await status(page,'format-status',/Original formatting verified/);
+  assert(await disabled(page,'copy-output'));
+  await click(page,'#restore');
+  await status(page,'format-status',/Original formatting verified/);
+  assert(await disabled(page,'copy-output'));
+  await page.evaluate('gmC.r3Settle();delete navigator.clipboard');
+  await until(()=>hidden(page,'write-pending'),'old unchanged write settles');
+  assert.equal(await txt(page,'copy-status'),'');
+  assert.deepEqual(await page.evaluate('[gmC.r3Writes,gmC.r3Plain]'),[1,0]);
+  record('R3 one unchanged-rich write locks through fresh unchanged validation and restore',{simulatedTiming:true});
 
   record('UX ordinary and offline worker identity and resource isolation',{
     ordinary:await network(page,app),offline:await network(offline,app),destination:await network(destination,fixture),

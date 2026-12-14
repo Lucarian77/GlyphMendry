@@ -11,7 +11,10 @@
 <a class="skip" href="#workspace">Skip to workspace</a>
 <header class="topbar">
   <div class="frame topbar-inner">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">G</span> <span>GlyphMendry</span><small>Inspect. Clean. Preserve.</small></div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span class="brand-type">GlyphMendry<small>Inspect. Clean. Preserve.</small></span>
+    </div>
     <div class="utilities">
       <div class="privacy-indicator">Local processing</div>
       <label for="theme">Appearance
@@ -33,14 +36,14 @@
   <section class="intake-panel" aria-labelledby="intake-title">
     <div>
       <h2 id="intake-title">Paste text</h2>
-      <p id="paste-help">Click the box and paste with <kbd>Ctrl</kbd> + <kbd>V</kbd> or your browser’s paste command.</p>
+      <p id="paste-help">Focus the box and paste with <kbd>Ctrl</kbd> + <kbd>V</kbd> or your browser’s paste command.</p>
     </div>
     <div class="actions session-actions">
       <button id="restore" type="button" disabled>Restore original</button>
       <button id="reset" type="button" class="quiet" disabled>Clear all</button>
     </div>
     <label class="sr-only" for="intake">Clipboard paste target</label>
-    <textarea id="intake" rows="1" spellcheck="false" autocomplete="off" aria-describedby="paste-help" placeholder="Click here and paste text"></textarea>
+    <textarea id="intake" rows="1" spellcheck="false" autocomplete="off" aria-describedby="paste-help" placeholder="Paste plain or formatted text here"></textarea>
     <div class="capture-summary">
       <p id="capture-status" role="status">Ready for clipboard text.</p>
       <p id="format-status" role="status"></p>
@@ -58,7 +61,12 @@
       <button id="clean" class="primary" type="button" aria-describedby="cleanup-scope" disabled>Clean text</button>
       <button id="cancel-clean" type="button" hidden>Cancel cleanup</button>
       <button id="copy-output" type="button" hidden disabled>Copy unchanged text</button>
+      <button id="copy-plain" type="button" hidden disabled>Copy as plain text</button>
       <span id="copy-format" class="panel-caption"></span>
+    </div>
+    <div class="state-badges">
+      <p class="state-badge"><strong>Formatting</strong> <span id="format-badge">Awaiting paste</span></p>
+      <p class="state-badge"><strong>Processing</strong> <span id="processing-badge">Ready to paste</span></p>
     </div>
     <p id="cleanup-scope" class="workflow-help"></p>
   </section>
@@ -80,7 +88,13 @@
       <button id="view-formatted" role="tab" aria-selected="false" aria-controls="comparison" tabindex="-1" type="button" disabled>Formatted</button>
       <button id="view-plain" role="tab" aria-selected="true" aria-controls="comparison" type="button">Plain text</button>
     </div>
+    <div class="display-options">
+      <label for="show-invisible"><input id="show-invisible" type="checkbox" aria-describedby="visual-legend" disabled> Visualize characters</label>
+      <label for="show-changes"><input id="show-changes" type="checkbox" aria-describedby="changes-legend" disabled> Show changes</label>
+    </div>
   </div>
+  <p id="visual-legend" class="view-legend" hidden>· Regular space · [NBSP] No-break space · [TAB] Tab · [LF], [CRLF] and [CR] line endings. Other catalogue spaces, fillers and controls use named or U+ markers. Some markers follow an intact sequence. Labels stay in the preview.</p>
+  <p id="changes-legend" class="view-legend" hidden>Highlighted pairs show applied U+00A0 no-break space → U+0020 space replacements. Preserved findings are listed separately.</p>
   <div class="documents" id="comparison" role="tabpanel" aria-labelledby="view-plain">
     <section class="panel" aria-labelledby="original-title">
       <div class="panel-heading"><h2 id="original-title" tabindex="-1">Original text</h2><span class="panel-caption">Clipboard input</span></div>
@@ -103,8 +117,6 @@
   <details id="visualization" class="panel visualization" hidden>
     <summary>View detected characters</summary>
     <div class="review-body">
-      <label for="show-invisible"><input id="show-invisible" type="checkbox"> Show spaces and invisible characters in plain previews</label>
-      <p id="visual-legend">· Regular space. [NBSP] No-break space. → Tab. Bracketed codes identify invisible characters. Highlights mark applied changes in the preview. These markers stay on screen.</p>
       <p id="page-status" role="status"></p>
       <ul id="findings" aria-label="Detected characters"></ul>
       <div class="actions pages" id="finding-pages" hidden>
@@ -114,7 +126,14 @@
     </div>
   </details>
   <p id="review-feedback" class="sr-only" role="status"></p>
-  <footer class="footer"><span>GlyphMendry</span><span>Text stays in this session.</span></footer>
+  <footer class="footer">
+    <details class="about">
+      <summary>About GlyphMendry</summary>
+      <p>Pasted text stays in this tab. GlyphMendry uses no content storage or network connection.</p>
+      <p>The operating system, clipboard history or sync, browser extensions and paste destinations may keep their own copies. Clear all removes workspace state and cannot cancel a clipboard write already issued.</p>
+    </details>
+    <span id="app-version">Version 0.1.0</span>
+  </footer>
 </main>
 <script>%%SCRIPT%%</script>
 </body>

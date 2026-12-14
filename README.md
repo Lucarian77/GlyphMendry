@@ -6,9 +6,9 @@ GlyphMendry is an offline clipboard workspace for Unicode inspection and reviewe
 
 1. Paste plain or formatted text into **Paste text**. Inspection starts automatically. The original stays unchanged within the session.
 2. For ordinary writing, choose **Clean text** to authorize supported no-break space replacements throughout the current paste. Processing uses bounded internal windows, including text outside the preview. For code or technical notation, copy unchanged text.
-3. Choose **Copy cleaned text** or **Copy unchanged text** as offered. If formatting cannot be verified, the app explicitly offers original plain text. A denied clipboard write can expose manual plain-text selection.
+3. Choose **Copy cleaned text** or **Copy unchanged text** as offered. When formatted output is ready, **Copy as plain text** copies the current text without its formatting. If formatting cannot be verified, the app explicitly offers original plain text. A denied clipboard write can expose manual plain-text selection.
 
-The one supported correction replaces U+00A0 with U+0020 between ASCII letters in eligible context. Protected spans, structural separators and unsupported cases remain unchanged or are refused. A capped or incomplete inspection cannot authorize cleanup. **View detected characters** is read-only. **Restore original** discards the cleaned result, and **Clear all** removes workspace state.
+The one supported correction replaces U+00A0 with U+0020 between ASCII letters in eligible context. Protected spans, structural separators and unsupported cases remain unchanged or are refused. A capped or incomplete inspection cannot authorize cleanup. **Visualize characters** labels catalogue spaces, script fillers, tabs, line endings and invisible controls in the bounded plain preview. Markers may follow an intact sequence to preserve its display. U+FEFF in pasted text is labelled ZERO WIDTH NO-BREAK SPACE. **Show changes** highlights applied replacements at the same locations in Original text and Output text. The display markers stay out of the dedicated copy actions. **View detected characters** lists inspection findings separately. **Restore original** discards the cleaned result, and **Clear all** removes workspace state.
 
 ## Clipboard and privacy
 

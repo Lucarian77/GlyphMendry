@@ -111,3 +111,19 @@ test('APP-B06 the packaged notices contain complete verified licenses and retain
     assert(html.includes(attribution), text);
   }
 });
+
+test('APP-B07 display controls, separate workflow states and About are present in the offline package', () => {
+  const byId = id => tree.find(node => getAttr(node, 'id') === id);
+  for (const [id, name] of [['show-invisible', 'Visualize characters'], ['show-changes', 'Show changes']]) {
+    assert.equal(getAttr(byId(id), 'type'), 'checkbox');
+    assert(byId(getAttr(byId(id), 'aria-describedby')));
+    const label = tree.find(node => getAttr(node, 'for') === id);
+    assert(label.childNodes.some(child => child.value?.trim() === name));
+  }
+  assert.equal(byId('copy-plain').tagName, 'button');
+  assert.equal(byId('copy-plain').childNodes[0].value, 'Copy as plain text');
+  assert.notEqual(byId('format-badge'), byId('processing-badge'));
+  const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+  assert.equal(byId('app-version').childNodes[0].value, 'Version ' + pkg.version);
+  assert(!tree.some(node => node.tagName === 'link'));
+});

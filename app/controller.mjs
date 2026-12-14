@@ -5,15 +5,13 @@ import { makeCapture } from '../prototype/phase-2c/session.mjs';
 import { createSession } from './rich-policy/session.mjs';
 import { transform } from './rich-policy/transform.mjs';
 import { createWorkerClient } from './rich-policy/worker-client.mjs';
-import { character, excerpt, pageRange, readableText } from './presentation.mjs';
+import { character, excerpt, pageRange, previewChanges, readableText, visualizeText } from './presentation.mjs';
 import { mountTheme } from './theme.mjs';
 import { createRichAlignment, unchangedRichDraft, verifyRichOutput } from './rich-output.mjs';
 import { cleanupScope, createWholeCleanup, exactCleanedText } from './whole-cleanup.mjs';
 
 const visible = element => !element.closest('[aria-hidden="true"],[inert]') &&
   element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-const displaySymbols = text => readableText(text).replaceAll(' ', '·').replaceAll('\u00a0', '[NBSP]').replaceAll('\t', '→');
-
 function characterCount(text) {
   let count = text.length;
   for (const pair of text.matchAll(/[\ud800-\udbff][\udc00-\udfff]/g)) count--;
@@ -28,6 +26,9 @@ export function setup(workerBytes) {
   const worker = createWorkerClient(workerBytes);
   const scope = $('cleanup-scope');
   const copy = $('copy-output');
+  const copyPlain = $('copy-plain');
+  const showInvisible = $('show-invisible');
+  const showChanges = $('show-changes');
   let clean = $('clean');
   let view = null;
   let result = null;
@@ -58,6 +59,8 @@ export function setup(workerBytes) {
       tab.tabIndex = comparison === choice ? 0 : -1;
     }
     $('comparison').setAttribute('aria-labelledby', 'view-' + comparison);
+    $('visual-legend').hidden = comparison !== 'plain' || !showInvisible.checked;
+    $('changes-legend').hidden = comparison !== 'plain' || !showChanges.checked || !result;
     $('original-plain').hidden = comparison !== 'plain' || session.current()?.capture.plain == null;
     $('original-format').hidden = comparison !== 'formatted' || !originalFormatted;
     const preview = previewOutput();
@@ -75,6 +78,10 @@ export function setup(workerBytes) {
     if (choice === 'formatted' && !originalFormatted) return;
     comparisonChosen = true;
     comparison = choice;
+    if (choice === 'formatted' && (showInvisible.checked || showChanges.checked)) {
+      showInvisible.checked = showChanges.checked = false;
+      renderText();
+    }
     renderComparison();
   }
 
@@ -94,33 +101,39 @@ export function setup(workerBytes) {
   function renderExcerpt(kind, text) {
     const pane = $(kind + '-readable');
     const note = $(kind + '-note');
-    const display = excerpt(text ?? '');
     if (text === null) {
       pane.replaceChildren();
       note.textContent = '';
       return;
     }
+    const display = excerpt(text);
     const partial = display.end < text.length;
-    const description = kind === 'result' ? 'Copy includes the full cleaned text.' : 'Cleanup and copy use the full pasted text.';
+    const description = kind === 'result' ? 'Copy includes the full output text.' : 'Cleanup and copy use the full pasted text.';
     note.textContent = partial ? 'Preview excerpt. More text follows. ' + description : '';
-    if (!$('show-invisible').checked) {
-      pane.textContent = display.readable;
+    const currentResult = result?.transaction.view === view && view?.revision === session.current() ? result : null;
+    const edits = showChanges.checked ? currentResult?.transaction.plan.edits ?? [] : [];
+    const changes = previewChanges(edits, display.end);
+    const render = showInvisible.checked ? visualizeText : readableText;
+    if (!changes.visible.length) {
+      pane.textContent = showInvisible.checked ? visualizeText(text.slice(0, display.end)) : display.readable;
       return;
     }
     const parts = document.createDocumentFragment();
     let cursor = 0;
-    let marks = 0;
-    for (const edit of result?.transaction.plan.edits ?? []) {
-      if (edit.end > display.end || marks === 128) break;
+    for (const edit of changes.visible) {
       const mark = document.createElement('mark');
-      mark.textContent = displaySymbols(text.slice(edit.start, edit.end));
-      parts.append(displaySymbols(text.slice(cursor, edit.start)), mark);
+      mark.dataset.start = String(edit.start);
+      mark.dataset.end = String(edit.end);
+      const original = kind === 'original';
+      mark.textContent = original ? '[NBSP]' : '[SPACE]';
+      mark.title = (original ? 'U+00A0 NO-BREAK SPACE' : 'U+0020 SPACE') +
+        ` · UTF-16 offsets ${edit.start}–${edit.end}`;
+      parts.append(render(text.slice(cursor, edit.start)), mark);
       cursor = edit.end;
-      marks++;
     }
-    parts.append(displaySymbols(text.slice(cursor, display.end)));
+    parts.append(render(text.slice(cursor, display.end)));
     pane.replaceChildren(parts);
-    if (marks === 128) note.textContent += ' Showing up to 128 highlights in the preview.';
+    if (changes.limited) note.textContent += ' Showing the first 128 applied changes in this preview.';
   }
 
   function renderText() {
@@ -148,8 +161,9 @@ export function setup(workerBytes) {
       const name = document.createElement('strong');
       const details = character(finding);
       name.textContent = details.name + ' (' + details.point + ')';
+      const protectedFinding = finding.review === 'protected-rule' || finding.review === 'protected-context';
       row.append(name, ' · Line ' + finding.line + ', column ' + finding.columnUtf16 +
-        ' · ' + (applied.has(finding.start) ? 'Corrected to a regular space' : 'Preserved'));
+        ' · ' + (applied.has(finding.start) ? 'Corrected to a regular space' : protectedFinding ? 'Preserved · Protected' : 'Preserved'));
       rows.append(row);
     }
     list.replaceChildren(rows);
@@ -162,10 +176,13 @@ export function setup(workerBytes) {
   }
 
   $('visualization').addEventListener('toggle', renderFindings);
-  $('show-invisible').addEventListener('change', () => {
-    if ($('show-invisible').checked) setComparison('plain');
-    renderText();
-  });
+  for (const control of [showInvisible, showChanges]) {
+    control.addEventListener('change', () => {
+      if (control.checked) setComparison('plain');
+      renderText();
+      renderComparison();
+    });
+  }
   for (const [id, step] of [['finding-prev', -1], ['finding-next', 1]]) {
     $(id).addEventListener('click', event => {
       if (!event.isTrusted || $(id).disabled || !$('visualization').open) return;
@@ -205,6 +222,28 @@ export function setup(workerBytes) {
     return 'Supported spacing changes are available.';
   }
 
+  function formattingBadge(revision, current) {
+    if (!revision) return 'Awaiting paste';
+    if (revision.capture.html === null) return originalPlain ? 'Plain text' : 'Unavailable';
+    if (current && current.html !== null) return 'Validated formatted output';
+    if (importing || applying || checkingUnchanged) return 'Checking formatting';
+    if (view?.alignment && !view.blocked && view.result.status === 'complete' &&
+        view.eligibleCount && !failed && !unchangedFailed && !result) return 'Formatting pending cleanup';
+    return 'Formatting limited';
+  }
+
+  function processingBadge(revision) {
+    if (importing || applying || checkingUnchanged) return 'Checking text';
+    if (result) return 'Cleanup complete';
+    if (failed) return 'Cleanup failed';
+    if (!revision) return 'Ready to paste';
+    if (!originalPlain) return 'Inspection unavailable';
+    if (view?.result.status !== 'complete') return 'Inspection incomplete';
+    if (view.blocked) return 'Cleanup unavailable';
+    if (!view.result.findings.length) return 'No changes needed';
+    return view.eligibleCount ? 'Ready to clean' : 'Findings preserved';
+  }
+
   function update() {
     const revision = session.current();
     const canClean = !!view?.eligibleCount && !result && !importing && !applying && !checkingUnchanged && !failed;
@@ -220,10 +259,16 @@ export function setup(workerBytes) {
     copy.hidden = !current;
     copy.disabled = pendingWrite || !current;
     copy.classList.toggle('primary', !!result || !canClean);
+    copyPlain.hidden = !current || current.html === null;
+    copyPlain.disabled = pendingWrite || copyPlain.hidden;
+    showInvisible.disabled = revision?.capture.plain == null;
+    showChanges.disabled = !result;
     const copyLabel = result ? 'Copy cleaned text' : refusedRich ? 'Copy original as plain text' : 'Copy unchanged text';
     if (copy.textContent !== copyLabel) copy.textContent = copyLabel;
     $('copy-format').textContent = !current ? '' : current.html !== null ? 'Formatted text' :
       plainFallback ? 'Plain text only. Formatting will be omitted.' : 'Plain text';
+    $('format-badge').textContent = formattingBadge(revision, current);
+    $('processing-badge').textContent = processingBadge(revision);
     $('write-pending').hidden = !pendingWrite;
     $('fallback').hidden = !current || fallbackFor !== current.identity;
     $('select-manual').disabled = pendingWrite || $('fallback').hidden;
@@ -257,6 +302,7 @@ export function setup(workerBytes) {
     restored = false;
     failed = false;
     result = null;
+    showChanges.checked = false;
     review.cancelPlan();
     clearFallback();
     $('copy-status').textContent = '';
@@ -333,7 +379,8 @@ export function setup(workerBytes) {
     comparisonChosen = false;
     findingPage = 1;
     $('visualization').open = false;
-    $('show-invisible').checked = false;
+    showInvisible.checked = false;
+    showChanges.checked = false;
     $('original-preview').replaceChildren();
     $('original-format-note').textContent = '';
     const plain = revision?.capture.plain;
@@ -529,17 +576,19 @@ export function setup(workerBytes) {
     update();
   }
 
-  copy.addEventListener('click', async event => {
-    if (!event.isTrusted || copy.disabled || !visible(copy) || pendingWrite) return;
+  async function copyCurrent(event) {
+    const button = event.currentTarget;
+    if (!event.isTrusted || button.disabled || !visible(button) || pendingWrite) return;
     const current = activeOutput();
     if (!current) return;
     clearFallback();
+    $('copy-status').textContent = '';
     if (!document.hasFocus() || navigator.userActivation?.isActive === false) {
       copyFailure(current, 'Copy requires a focused window and an active gesture.');
       return;
     }
     const clipboard = navigator.clipboard;
-    const rich = current.html !== null;
+    const rich = button === copy && current.html !== null;
     if (rich ? !clipboard?.write || typeof ClipboardItem !== 'function' : !clipboard?.writeText) {
       copyFailure(current, 'Clipboard copy is unavailable for this format.');
       return;
@@ -567,7 +616,9 @@ export function setup(workerBytes) {
       pendingWrite = false;
       update();
     }
-  });
+  }
+  copy.addEventListener('click', copyCurrent);
+  copyPlain.addEventListener('click', copyCurrent);
 
   $('select-manual').addEventListener('click', event => {
     if (!event.isTrusted || pendingWrite || !visible($('select-manual'))) return;

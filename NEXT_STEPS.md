@@ -1,6 +1,6 @@
 # Next steps
 
-The ninth local baseline records validated browser formatting and clipboard interoperability. Phase 4C is accepted as an assessment. Phase 4D-R1 is the local remediation candidate for independent review. Review the required licensing additions, the signed Windows x64 build toolchain, the exact accessible label changes and integrated validation before a baseline decision. Phase 4F is design only until separate approval. Phase 4E, version 1.0 and publication remain separately gated.
+The tenth local baseline records the accepted Phase 4D-R1 licensing, restricted signed Windows x64 reference build and documentation changes. The owner accepted Phase 4F and froze the visual design and feature scope. Phase 4F-R1 completes catalogue spacing and filler diagnostics for independent review and owner retesting. Phase 4E, version 1.0 and publication remain separately gated.
 
 ## Historical phase decisions
 

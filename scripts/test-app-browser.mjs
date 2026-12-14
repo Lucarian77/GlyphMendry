@@ -331,7 +331,8 @@ try {
       await shot(page,'successful');
       await click(page,'#visualization > summary');
       await click(page,'#show-invisible');
-      assert(await page.evaluate("document.querySelector('#original-readable mark').textContent==='[NBSP]' && document.querySelector('#result-readable mark').textContent==='·'"));
+      await click(page,'#show-changes');
+      assert(await page.evaluate("document.querySelector('#original-readable mark').textContent==='[NBSP]' && document.querySelector('#result-readable mark').textContent==='[SPACE]'"));
       await status(page,'findings',/Corrected.*Preserved/s);
       await shot(page,'visualization');
     }
@@ -392,7 +393,7 @@ try {
   await simulate(page,visualSource,null);
   await click(page,'#visualization > summary');
   await click(page,'#show-invisible');
-  assert.match(await txt(page,'original-readable'),/😀·a\[NBSP\]b\r\nc→d·\[\\u200b\]\[\\u202e\]\[\\ud800\]/);
+  assert.equal(await txt(page,'original-readable'),'😀·a[NBSP]b[CRLF]\nc[TAB]d·[ZERO WIDTH SPACE U+200B][RIGHT-TO-LEFT OVERRIDE U+202E][U+D800]');
   assert(await disabled(page,'clean') && await hidden(page,'copy-output'));
   assert.equal(await page.evaluate("document.querySelectorAll('#original-readable > *').length"),0);
   await noCleaned(page);

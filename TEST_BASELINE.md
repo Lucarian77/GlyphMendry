@@ -1,4 +1,12 @@
-# Phase 1 test baseline
+# Test baselines
+
+## Current professional application
+
+The ninth baseline retains 237 automated tests, 226 functional and security browser scenarios, 22 accessibility checks and 16 separately tracked focused checks from Phase 4C. Phase 4D-R1 adds a complete standalone license notice assertion and exact state-neutral accessible output names. Use the Windows x64 signed Node 24.24.0 distribution and npm 11.21.3 for the reference build. The 19-output build must preserve the 17 historical files, inline script and stylesheet bytes, and both authored worker identities.
+
+Verify direct-file behavior in Chrome and Edge, including native LF/CRLF transport and repaste, literal U+2022, actual clipboard denial, protected content, offline behavior and resource lifecycle. Copy and repaste results are distinct from internal exact-text assertions. Spoken screen-reader output, 88 Microsoft Office cases, Firefox, simultaneous native clipboard contention, broader managed-browser environments and absolute memory peaks remain separate evidence. GM-R3COMP-001 remains open within bounded performance investigation.
+
+## Historical Phase 1 test baseline
 
 Windows 11 Pro x64 build 26300, Node 24.22.3, npm 11.19.1, TypeScript 6.0.3. This Node build reports Unicode 17.0 and ICU 78.3. The engine uses Unicode 18.0.0 catalogue data independently of those runtime versions.
 

@@ -2,6 +2,14 @@
 
 Phase 4A and R1 are accepted. GM-R4A-001 closes within the tested scope for exact visible range proposals and separate trusted confirmation in both paths. GM-R4A-002 through GM-R4A-010 are accepted within their implementation and planning boundaries. R1 preserves the first 4,096-unit authorization boundary, protected contexts, exact rich validation, and one pending clipboard write across session changes. GM-R3-001 spoken validation and GM-R3-016 rich fixture coverage remain limited. GM-R2B-002 build portability and GM-R2B-006 bundled-helper notice completeness are release work. The historical December 3 dependency audit describes its original snapshot.
 
+## Current standalone scope
+
+The current professional workflow authorizes cleanup through one deliberate, revision-bound **Clean text** action. Bounded internal windows and complete scans govern eligibility. The app only reads MIME data from the trusted paste event. Rich copy requires current, independently validated plain and HTML representations. Inert previews and diagnostics are separate from clipboard output. The application uses no runtime network access or persistent storage.
+
+A pending clipboard write stays locked until settlement. Clear or restore revokes stale application state. The browser and OS govern any issued write, LF/CRLF transport, clipboard history and sync. The tested standalone runs directly in Chrome and Edge on Windows 11. The [security policy](SECURITY.md) describes private reporting and best-effort support after publication.
+
+The following sections retain historical phase-specific controls and results. Earlier mentions of visible range attestation, standalone notice gaps or initial Edge restrictions describe those phases.
+
 ## Phase 1 boundaries
 
 - Text is untrusted data. The core accepts strings, numeric spans, and finding IDs. It treats isolated UTF-16 surrogates as data and preserves every unselected code unit.

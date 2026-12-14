@@ -53,6 +53,8 @@ const notices = [
   'entities 9.0.0 (BSD-2-Clause)\n' + read('node_modules/entities/LICENSE').trim(),
   'DOMPurify 3.5.1 (Apache-2.0 option)\n' + read('node_modules/dompurify/src/license_header').trim() +
     '\n' + read('node_modules/dompurify/LICENSE').trim(),
+  'Babel helpers 7.29.16 (MIT), bundled through DOMPurify 3.5.1\n' + read('licenses/BABEL-HELPERS-MIT.txt').trim(),
+  'esbuild 0.28.2 generated module support (MIT)\n' + read('licenses/ESBUILD-GENERATED-MIT.txt').trim(),
 ].join('\n\n') + '\n';
 mkdirSync(output, { recursive: true });
 for (const [name, content] of [['index.html', html], ['THIRD_PARTY_NOTICES.txt', notices]]) {

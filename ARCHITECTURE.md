@@ -2,6 +2,12 @@
 
 Release 1.0 accepts document text through deliberate clipboard paste. The standalone HTML is opened locally to run the application. The rich pipeline consumes the clipboard HTML flavor with explicit review, preservation checks and separate copy controls. Office is evaluated only as a clipboard producer and destination.
 
+## Current professional application
+
+Trusted paste establishes an immutable session revision. A deliberate **Clean text** action authorizes the disclosed supported spacing cleanup throughout that revision. The adapter uses bounded internal windows, protects code and provenance contexts and requires a complete inspection. Exact rich alignment and independent verification apply to both unchanged and cleaned formatted output. Unsupported formatting exposes explicit plain fallback. Restore and clear invalidate derived state while native clipboard transport remains under browser and OS control.
+
+The verified full source-build host is Windows x64. The browser runs the packaged self-contained HTML directly on the tested Windows 11 Chrome and Edge setups. See [README](README.md) for prerequisites and [notices](THIRD_PARTY_NOTICES.md) for emitted dependencies and helpers. The sections below describe the phase-specific architecture and historical prototypes.
+
 ## Phase 1 Unicode core
 
 The entry point is [src/core/unicode/index.ts](src/core/unicode/index.ts). The core depends on ECMAScript and its own modules. Node type stripping runs the source in development, strict TypeScript performs type checking, and the local build emits ESM and declarations.

@@ -80,4 +80,34 @@ test('APP-B04 unique IDs, real control labels and status regions in the packaged
   assert.equal(heading?.tagName,'h2');
   assert.equal(heading.childNodes.map(node => node.value).join(''),'Output text');
   assert(tree.some(node => node.tagName === 'section' && getAttr(node,'aria-labelledby') === 'result-title'));
+  for (const [id, name] of [['result-readable', 'Output plain text'], ['result-preview', 'Output formatted preview']]) {
+    assert.equal(getAttr(tree.find(node => getAttr(node, 'id') === id), 'aria-label'), name);
+  }
+});
+
+test('APP-B06 the packaged notices contain complete verified licenses and retain upstream inline attribution', () => {
+  const source = name => readFileSync(new URL('../../' + name, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const babel = source('licenses/BABEL-HELPERS-MIT.txt');
+  const esbuild = source('licenses/ESBUILD-GENERATED-MIT.txt');
+  assert.equal(hash(babel, 'hex'), '4be9d87b56a306293223b490c0d0b245e9e94f39884147bf051a6c7b825aeb30');
+  assert.equal(hash(esbuild, 'hex'), 'b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681');
+  const notices = [
+    'GlyphMendry bundled component notices',
+    'GlyphMendry (MIT)\n' + source('LICENSE').trim(),
+    'Unicode 18.0.0 character names, categories and control aliases (Unicode License v3)\n' +
+      source('data/unicode/18.0.0/UNICODE-LICENSE.txt').trim(),
+    'parse5 8.1.1 (MIT)\n' + source('node_modules/parse5/LICENSE').trim(),
+    'entities 9.0.0 (BSD-2-Clause)\n' + source('node_modules/entities/LICENSE').trim(),
+    'DOMPurify 3.5.1 (Apache-2.0 option)\n' + source('node_modules/dompurify/src/license_header').trim() +
+      '\n' + source('node_modules/dompurify/LICENSE').trim(),
+    'Babel helpers 7.29.16 (MIT), bundled through DOMPurify 3.5.1\n' + babel.trim(),
+    'esbuild 0.28.2 generated module support (MIT)\n' + esbuild.trim(),
+  ].join('\n\n') + '\n';
+  assert.equal(read('THIRD_PARTY_NOTICES.txt'), notices);
+  const upstream = source('node_modules/dompurify/dist/purify.es.mjs');
+  for (const text of ['@license DOMPurify 3.5.1', 'regenerator-runtime -- Copyright']) {
+    const attribution = upstream.split('\n').find(line => line.startsWith('/*! ' + text));
+    assert(attribution, text);
+    assert(html.includes(attribution), text);
+  }
 });

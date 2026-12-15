@@ -4,11 +4,12 @@
 
 **Inspect. Clean. Preserve.**
 
-GlyphMendry is a free, open-source clipboard workspace for inspecting Unicode, cleaning up supported spacing, and preserving supported rich-text formatting. It runs offline in a browser tab. Version **1.0.0** is prepared for the planned `Lucarian77/GlyphMendry` repository. 
+GlyphMendry is a free, open-source clipboard workspace for inspecting Unicode, cleaning supported spacing, and preserving supported rich-text formatting. It runs entirely offline in your browser.
+Version 1.0.0 is now officially available. No installation, account, server, or additional software is required.
 
 ## Open the standalone app
 
-1. When the release is published, download `GlyphMendry-v1.0.0.zip` from [GitHub Releases](https://github.com/Lucarian77/GlyphMendry/releases). Verify the ZIP's SHA-256 against the checksum published through the trusted release channel.
+1. Download [GlyphMendry-v1.0.0.zip](https://github.com/Lucarian77/GlyphMendry/releases/latest) from GitHub Releases. Verify the ZIP's SHA-256 against the published checksum.
 2. Extract all four files and open `index.html` directly in desktop Chrome or Edge on Windows 11. The prebuilt app needs no server, installation, account, Node.js or npm.
 3. Paste plain or formatted text into **Paste text**. Inspection starts automatically. Choose **Clean text** to apply the supported spacing correction to eligible text. For unchanged output, go directly to the available copy action.
 4. Choose **Copy cleaned text** or **Copy unchanged text**. When formatted copy is available, **Copy as plain text** gives you the text alone. If formatted output cannot be validated, the app presents an explicit plain-text fallback.

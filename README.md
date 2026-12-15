@@ -1,8 +1,10 @@
 # GlyphMendry
 
+*Pronounced: GLIF-men-dree*
+
 **Inspect. Clean. Preserve.**
 
-GlyphMendry is a free, open-source clipboard workspace for inspecting Unicode, cleaning up supported spacing, and preserving supported rich-text formatting. It runs offline in a browser tab. Version **1.0.0** is prepared for the planned `Lucarian77/GlyphMendry` repository. Publication is pending.
+GlyphMendry is a free, open-source clipboard workspace for inspecting Unicode, cleaning up supported spacing, and preserving supported rich-text formatting. It runs offline in a browser tab. Version **1.0.0** is prepared for the planned `Lucarian77/GlyphMendry` repository. 
 
 ## Open the standalone app
 

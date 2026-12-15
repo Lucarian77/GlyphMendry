@@ -1,6 +1,6 @@
 # Security baseline
 
-Phase 4A and R1 are accepted. GM-R4A-001 closes within the tested scope for exact visible range proposals and separate trusted confirmation in both paths. GM-R4A-002 through GM-R4A-010 are accepted within their implementation and planning boundaries. R1 preserves the first 4,096-unit authorization boundary, protected contexts, exact rich validation, and one pending clipboard write across session changes. GM-R3-001 spoken validation and GM-R3-016 rich fixture coverage remain limited. GM-R2B-002 build portability and GM-R2B-006 bundled-helper notice completeness are release work. The historical December 3 dependency audit describes its original snapshot.
+Version 1.0.0 uses the prebuilt standalone distribution. GM-R2B-006 is closed for the verified bundled license notices. GM-R4DR1-001 remains open for unrestricted public source preparation. The restricted Windows x64 reference build runs offline against a verified pre-existing tree. Node.js and npm remain outside the runtime package. Wider source-build portability, spoken screen-reader evidence and Office interoperability remain outside the verified scope.
 
 ## Current standalone scope
 
@@ -8,7 +8,7 @@ The current professional workflow authorizes cleanup through one deliberate, rev
 
 A pending clipboard write stays locked until settlement. Clear or restore revokes stale application state. The browser and OS govern any issued write, LF/CRLF transport, clipboard history and sync. The tested standalone runs directly in Chrome and Edge on Windows 11. The [security policy](SECURITY.md) describes private reporting and best-effort support after publication.
 
-The following sections retain historical phase-specific controls and results. Earlier mentions of visible range attestation, standalone notice gaps or initial Edge restrictions describe those phases.
+The following sections retain historical phase-specific controls and results. Earlier installation and audit records describe their original scope. Previous visible-range confirmation, notice gaps, and initial Edge restrictions describe those phases.
 
 ## Phase 1 boundaries
 

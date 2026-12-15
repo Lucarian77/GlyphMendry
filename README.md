@@ -1,45 +1,40 @@
 # GlyphMendry
 
-Inspect. Clean. Preserve.
+**Inspect. Clean. Preserve.**
 
-GlyphMendry is an offline clipboard workspace for Unicode inspection and reviewed cleanup. The standalone HTML was tested by opening it directly on Windows 11 in desktop Chrome and Edge. Extract the archive and open `index.html`. No server or developer toolchain is needed for the prebuilt application.
+GlyphMendry is a free, open-source clipboard workspace for inspecting Unicode, cleaning up supported spacing, and preserving supported rich-text formatting. It runs offline in a browser tab. Version **1.0.0** is prepared for the planned `Lucarian77/GlyphMendry` repository. Publication is pending.
 
-1. Paste plain or formatted text into **Paste text**. Inspection starts automatically. The original stays unchanged within the session.
-2. For ordinary writing, choose **Clean text** to authorize supported no-break space replacements throughout the current paste. Processing uses bounded internal windows, including text outside the preview. For code or technical notation, copy unchanged text.
-3. Choose **Copy cleaned text** or **Copy unchanged text** as offered. When formatted output is ready, **Copy as plain text** copies the current text without its formatting. If formatting cannot be verified, the app explicitly offers original plain text. A denied clipboard write can expose manual plain-text selection.
+## Open the standalone app
 
-The one supported correction replaces U+00A0 with U+0020 between ASCII letters in eligible context. Protected spans, structural separators and unsupported cases remain unchanged or are refused. A capped or incomplete inspection cannot authorize cleanup. **Visualize characters** labels catalogue spaces, script fillers, tabs, line endings and invisible controls in the bounded plain preview. Markers may follow an intact sequence to preserve its display. U+FEFF in pasted text is labelled ZERO WIDTH NO-BREAK SPACE. **Show changes** highlights applied replacements at the same locations in Original text and Output text. The display markers stay out of the dedicated copy actions. **View detected characters** lists inspection findings separately. **Restore original** discards the cleaned result, and **Clear all** removes workspace state.
+1. When the release is published, download `GlyphMendry-v1.0.0.zip` from [GitHub Releases](https://github.com/Lucarian77/GlyphMendry/releases). Verify the ZIP's SHA-256 against the checksum published through the trusted release channel.
+2. Extract all four files and open `index.html` directly in desktop Chrome or Edge on Windows 11. The prebuilt app needs no server, installation, account, Node.js or npm.
+3. Paste plain or formatted text into **Paste text**. Inspection starts automatically. Choose **Clean text** to apply the supported spacing correction to eligible text. For unchanged output, go directly to the available copy action.
+4. Choose **Copy cleaned text** or **Copy unchanged text**. When formatted copy is available, **Copy as plain text** gives you the text alone. If formatted output cannot be validated, the app presents an explicit plain-text fallback.
 
-## Clipboard and privacy
+![GlyphMendry in light mode showing validated formatting in the original and output panels](docs/images/glyphmendry-light.png)
 
-Supported **text/plain** and **text/html** can be copied together after exact input alignment, independent reparse and model verification. Unsupported markup, metadata, unknown relationships and conflicting clipboard flavors can prevent formatted output. The evidenced flat heading, paragraph and hyphen-list layout admits separate exact LF and CRLF variants. Windows clipboard transfer can convert LF into CRLF. A matching supported CRLF pair can be repasted while preserving validated formatting.
+## Inspect and review
 
-The application holds pasted text and theme choice within the current tab and makes no runtime network requests. Theme choice resets on reload. Operating-system clipboard history, clipboard sync, browser extensions, process memory and destination behavior are outside the app. Clearing the workspace does not clear clipboard history or cancel a write already issued to the system.
+The pinned [Unicode catalogue](UNICODE_CATALOGUE.md) covers 503 scalar entries across 17 rules, plus the existing diagnostic. Detection and correction are separate. The only correction replaces eligible U+00A0 NO-BREAK SPACE with U+0020 SPACE between ASCII letters. Protected contexts, citations, meaningful Unicode sequences and unsupported characters remain unchanged. An incomplete or capped inspection cannot authorize cleanup. Use unchanged copy for code or technical notation.
 
-GlyphMendry handles clipboard text. Document uploads, file imports, document modification, batch processing and DOCX processing are outside scope. Zero targeted findings does not certify authorship or absence of watermarks. Tested browser and destination fixtures do not establish universal formatting, Office or accessibility compatibility.
+- **Visualize characters** displays read-only markers for spaces, tabs, line endings and other catalogue characters in the bounded plain preview.
+- **Show changes** highlights the exact applied replacements in the original and output. Preview markers and diagnostics stay out of clipboard output.
+- **Restore original** discards the cleaned result. **Clear all** clears the workspace.
 
-## Build from source on Windows x64
+![GlyphMendry in dark mode highlighting original no-break spaces and their replacement spaces](docs/images/glyphmendry-dark.png)
 
-The complete source build uses a pinned Windows x64 esbuild binary. The verified reference toolchain is official Node.js 24.24.0 for Windows x64, its bundled npm 11.21.3 and TypeScript 6.0.3. Use a supported fixed Node 24.x release at or above 24.24.0, and repeat reproducibility and security checks before using a different toolchain for release. Verify the vendor's signed checksums and the archive and executable digests before running Node. The reference workflow runs npm offline against an already verified dependency tree, with lifecycle scripts disabled and optional Trusted Types declarations omitted. npm 11.21.3 bundles components with published advisories, so the validated workflow excludes package installation and archive extraction through npm. [Node release](https://nodejs.org/en/blog/release/v24.24.0) · [Node release signing keys](https://github.com/nodejs/release-keys) · [Example npm-bundled node-tar advisory](https://github.com/advisories/GHSA-wpwg-r92p-fjjh)
+## Clipboard, compatibility and privacy
 
-Run these commands with the verified toolchain and dependency tree. Check the process-local Node path and npm version first.
+Validated rich output carries both plain text and supported HTML. Unsupported formatting, metadata, or conflicting clipboard flavors can make rich output unavailable. Windows clipboard transport can convert LF to CRLF. The tested matching CRLF profiles preserve validated structure on repaste. A denied write can offer manual plain-text selection, which can also change line endings.
 
-```text
-node -p process.execPath
-npm --version
-npm run unicode:verify
-npm run typecheck
-npm test
-npm run test:coverage
-npm run build
-node scripts/build-phase2a.mjs
-node scripts/build-phase2b.mjs
-node scripts/build-phase2c.mjs
-node scripts/build-app.mjs
-node --test tests/prototype/*.test.mjs
-node --test tests/app/*.test.mjs
-```
+The tested runtime scope is Windows 11 x64 with desktop Chrome 159.0.8154.59 and Edge 159.0.4402.55 in direct-file use. LibreOffice Writer 26.8.3.1 handled the tested destination fixtures. GlyphMendry refused rich input recaptured from Writer in those tests. Specific ChatGPT clipboard representations were supported. Google AI and Chatbox AI content can require the plain-text fallback. Compatibility depends on the actual clipboard data. Microsoft Office, Firefox, non-Windows runtime and spoken screen-reader output remain unverified. Large or heavily styled input can briefly delay the interface, particularly on the first run.
 
-`dist/app/index.html` is the current standalone target. The earlier prototypes are internal regression evidence. Other source-build operating systems and architectures are deferred. Test fixtures and proof-of-concept artifacts stay out of the standalone distribution.
+Text, results and theme choice stay in the tab. The app uses no persistent content storage, telemetry or runtime network connection. Reload resets the theme choice. OS clipboard history and sync, browser extensions, an issued clipboard write and destination retention are outside GlyphMendry’s control. Clearing the workspace does not erase those copies.
 
-See the [Unicode catalogue](UNICODE_CATALOGUE.md), [third-party notices](THIRD_PARTY_NOTICES.md), [MIT license](LICENSE), [security policy](SECURITY.md) and [roadmap](NEXT_STEPS.md).
+GlyphMendry handles clipboard text. Document upload, file import, DOCX and batch processing are outside the supported workflow. Inspection reports describe the selected Unicode catalogue and cannot establish authorship or certify that text is free of watermarking.
+
+## Source and license
+
+The supported initial distribution is the prebuilt standalone ZIP. The Windows x64 source-build procedure is a [restricted maintainer reference](CONTRIBUTING.md#restricted-windows-x64-reference-build) that requires an already verified dependency tree. General public dependency preparation remains unsupported.
+
+GlyphMendry is by Adrian Lucaci and licensed under [MIT](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md), [security policy](SECURITY.md) and [changelog](CHANGELOG.md).

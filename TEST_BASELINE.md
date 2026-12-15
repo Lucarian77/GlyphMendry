@@ -2,11 +2,13 @@
 
 ## Current professional application
 
-The ninth baseline retains 237 automated tests, 226 functional and security browser scenarios, 22 accessibility checks and 16 separately tracked focused checks from Phase 4C. Phase 4D-R1 adds a complete standalone license notice assertion and exact state-neutral accessible output names. Use the Windows x64 signed Node 24.24.0 distribution and npm 11.21.3 for the reference build. The 19-output build must preserve the 17 historical files, inline script and stylesheet bytes, and both authored worker identities.
+The accepted integrated baseline is 246 automated tests, 250 functional and security browser scenarios, 22 accessibility checks and 16 separately tracked focused checks. The 250 scenarios split into 156 current-application checks and 94 retained historical scenarios on identical artifacts. Version 1.0.0 requires fresh execution of the 156 current checks, 22 accessibility checks and 16 focused checks. Two isolated builds must produce 19 outputs, with 17 historical outputs, the notices, scripts, styles and both worker identities unchanged. Use the [restricted Windows x64 reference procedure](CONTRIBUTING.md#restricted-windows-x64-reference-build).
 
 Verify direct-file behavior in Chrome and Edge, including native LF/CRLF transport and repaste, literal U+2022, actual clipboard denial, protected content, offline behavior and resource lifecycle. Copy and repaste results are distinct from internal exact-text assertions. Spoken screen-reader output, 88 Microsoft Office cases, Firefox, simultaneous native clipboard contention, broader managed-browser environments and absolute memory peaks remain separate evidence. GM-R3COMP-001 remains open within bounded performance investigation.
 
 ## Historical Phase 1 test baseline
+
+Commands below describe the original validation records. They are historical evidence. Current builds require the verified pre-existing tree and the restricted procedure above.
 
 Windows 11 Pro x64 build 26300, Node 24.22.3, npm 11.19.1, TypeScript 6.0.3. This Node build reports Unicode 17.0 and ICU 78.3. The engine uses Unicode 18.0.0 catalogue data independently of those runtime versions.
 
@@ -87,7 +89,7 @@ Accepted evidence includes 940 lifecycle cycles and 144 native clipboard workflo
 
 ## Accepted Phase 3 baseline
 
-Build the separate professional target with `node scripts/build-app.mjs`. Run the 11 additional presentation, theme and package tests with `node --test tests/app/*.test.mjs`. Run `node scripts/test-app-browser.mjs chrome` and then `node scripts/test-app-browser.mjs edge` against the packaged workspace and the historical synthetic clipboard fixture. These are separate from the 171 historical automated tests and 94 historical browser checks. Two clean builds verify the 17 historical output bytes and the new HTML and notices. The regular user distribution contains only the professional HTML and its notices.
+Build the separate professional target with `node scripts/build-app.mjs`. Run the 11 additional presentation, theme and package tests with `node --test tests/app/*.test.mjs`. Run `node scripts/test-app-browser.mjs chrome` and then `node scripts/test-app-browser.mjs edge` against the packaged workspace and the historical synthetic clipboard fixture. These are separate from the 171 historical automated tests and 94 historical browser checks. Two clean builds verify the 17 historical output bytes and the new HTML and notices. At that milestone, the professional package contained the HTML and notices. Version 1.0.0 uses the four-file distribution described in the README.
 
 The accepted Phase 4A-R1 baseline is 188 automated tests, 158 browser functional and security checks, 18 separate browser accessibility checks and 19 byte-reproducible outputs, including 17 unchanged historical outputs. The 188 tests comprise 72 core, 99 historical prototype and 17 professional cases. Measured core coverage remains 100% lines, 98.76% branches and 100% functions. The professional accessibility checks include native zoom through 200%, 320 CSS pixel reflow, contrast, keyboard workflow and accessibility-tree observations on the installed Chrome and Edge.
 
